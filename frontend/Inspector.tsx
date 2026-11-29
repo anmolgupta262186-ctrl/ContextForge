@@ -101,7 +101,7 @@ export default function Inspector({ trace, budget, busy, retrieve }: {
           <Stat label="Selected memories">{number.format(trace.selected.length)}</Stat>
           {trace.pending_index_jobs !== undefined && <Stat label="Pending index jobs">{number.format(trace.pending_index_jobs)}</Stat>}
         </dl>
-      </> : <p className="muted">Run a retrieval query or inspect the trace from a playground reply to see token usage.</p>}
+      </> : <p className="muted">Run a retrieval query to see token usage.</p>}
     </section>
   </div>;
 }

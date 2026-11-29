@@ -88,9 +88,14 @@ async function restartBackend() {
 
 try {
   await startChrome();
-  const js = async (expression) =>
-    (await send("Runtime.evaluate", { expression, returnByValue: true })).result
-      .result.value;
+  const js = async (expression) => {
+    const reply = await send("Runtime.evaluate", { expression, returnByValue: true });
+    if (reply.error) {
+      if (/context.*(destroyed|not found)|Cannot find (default )?context/i.test(reply.error.message)) return undefined;
+      throw Error(reply.error.message);
+    }
+    return reply.result.result.value;
+  };
   const until = async (expr, allowAlert = false) => {
     for (let i = 0; i < 600; i++) {
       if (browserError) throw Error(browserError);
@@ -102,13 +107,18 @@ try {
     const alert = await js('document.querySelector("[role=alert]")?.textContent');
     throw Error("Timed out: " + expr + (alert ? ` (${alert})` : ""));
   };
+  const clickSelector = async (selector) => {
+    const element = 'document.querySelector(' + JSON.stringify(selector) + ')';
+    await until('Boolean(' + element + '?.checkVisibility() && !' + element + '.disabled)');
+    await js(element + '.focus();' + element + '.click()');
+  };
   const click = async (name) => {
     let expr =
       'Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()===' +
       JSON.stringify(name) +
-      " && !b.disabled)";
+      " && !b.disabled && b.checkVisibility())";
     await until("Boolean(" + expr + ")");
-    await js(expr + ".click()");
+    await js(expr + ".focus();" + expr + ".click()");
   };
   const choose = async (sel, v) => {
     await js(`(()=>{const el=document.querySelector(${JSON.stringify(sel)});el.value=${JSON.stringify(v)};el.dispatchEvent(new Event("change",{bubbles:true}));})()`);
@@ -119,10 +129,10 @@ try {
     );
   };
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await until('document.body?.innerText.includes("Playground")');
+  await until('document.querySelector("h1")?.textContent === "ContextForge"');
   await until('document.body.innerText.includes("Backend ready")');
   await until('document.documentElement.scrollWidth === document.documentElement.clientWidth && document.querySelector(".sidebar-collapse").checkVisibility()');
-  await click("Collapse sidebar");
+  await clickSelector('[aria-label="Collapse sidebar"]');
   await until('Boolean(document.querySelector(".shell.compact"))');
   await js('document.querySelector(\'button[aria-label="Expand sidebar"]\').click()');
   await js('document.querySelector(\'button[aria-label="Switch to light mode"]\').click()');
@@ -136,8 +146,9 @@ try {
   if (!loginError.includes("workspace token")) throw Error(loginError);
   if (await js('sessionStorage.getItem("workspace")')) throw Error("Invalid token was persisted");
   await input("input[type=password]", process.env.CONTEXTFORGE_TOKEN);
-  await js('document.querySelector(".settings button").click()');
-  await until('document.body.innerText.includes("Sign out")');
+  await click("Sign in");
+  await until('document.querySelector(".chat-welcome")?.innerText.includes("How can I help?")');
+  await until('document.querySelector(".chat-welcome .emblem svg") && !document.querySelector(".playground-grid")');
   if (await js('document.cookie.includes("contextforge_session") || sessionStorage.getItem("workspace")')) {
     throw Error("A JavaScript-readable credential was found");
   }
@@ -168,6 +179,7 @@ try {
   await click("Edit & history");
   await until('document.querySelector(".revisions")?.innerText.includes("cedar notebook")');
   await click("Cancel edit");
+  await clickSelector(".developer-tools summary");
   await click("Context Inspector");
   await input("textarea", "pine notebook");
   await click("Inspect context");
@@ -177,11 +189,6 @@ try {
   await until('document.querySelector(".candidate[open]")?.innerText.includes("Relevance")');
   await choose(".inspector-grid select", "excluded");
   await until('!document.querySelector(".candidate")');
-  await click("Memory Explorer");
-  await click("Delete");
-  await until('document.querySelector("dialog[open]")?.innerText.includes("backups are retained")');
-  await click("Delete memory");
-  await until('document.body.innerText.includes("No saved memories.")');
   await click("Benchmarks");
   await until('document.body.innerText.includes("No benchmark runs yet.")');
   if (process.argv.includes("--archived-report")) {
@@ -195,7 +202,7 @@ with sqlite3.connect(Path(os.environ["CONTEXTFORGE_DATA"]) / "contextforge.sqlit
     db.execute("INSERT INTO benchmark_runs VALUES(?,?,?,?,?)",
                ("browser-archived-heldout", workspace, "complete", datetime.now(UTC).isoformat(), report))
 `], { stdio: "pipe" });
-    await click("Playground");
+    await click("New chat");
     await click("Benchmarks");
     await until('Boolean(document.querySelector(".recharts-wrapper"))');
     const report = JSON.parse(readFileSync("benchmarks/results/heldout.json", "utf8"));
@@ -210,32 +217,80 @@ with sqlite3.connect(Path(os.environ["CONTEXTFORGE_DATA"]) / "contextforge.sqlit
         row.cells[2].textContent === ${JSON.stringify(String(samples.length))})`);
     console.log("Browser chart, recorded performance and comparison filters matched the archived held-out report");
   }
-  await click("Playground");
-  await input("textarea", "What is a memory index? Answer in one short sentence.");
-  await js('document.querySelector("textarea").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",ctrlKey:true,bubbles:true}))');
-  await until('Boolean(document.querySelector(".assistant-message .content-text")?.textContent.trim())');
-  await until('document.querySelector(".history-list button")?.textContent.includes("What is a memory index?")');
-  await click("Inspect reply context");
-  await until('Boolean(document.querySelector(".budget meter"))');
-  await click("Playground");
-  await click("New conversation");
-  await until('document.querySelector(".chat-welcome")?.textContent.includes("Start a conversation")');
-  // Reopen the original chat after creating an empty one.
-  await until('document.querySelectorAll(".history-list button:not(:disabled)").length === 2');
-  await js('document.querySelectorAll(".history-list button")[1].click()');
-  await until('Boolean(document.querySelector(".assistant-message .content-text")?.textContent.trim())');
-  const answer = await js('document.querySelector(".assistant-message .content-text").textContent');
-  await click("Rename");
-  await until('Boolean(document.querySelector("dialog[open] input"))');
-  await input('dialog input[name="title"]', "Persistent browser chat");
+  await click("New chat");
+  await until('document.activeElement.id === "message"');
+  await input("#message", "What kind of notebook is in my browser fixture memory? Reply in one short sentence.");
+  await js('document.querySelector("#message").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",shiftKey:true,bubbles:true}))');
+  await until('!document.querySelector(".chat-progress")');
+  await js('document.querySelector("#message").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}))');
+  await until('document.querySelector(".chat-progress")?.textContent.includes("Generating response") && document.querySelector(".user-message")?.textContent.includes("notebook")');
+  await until('document.querySelector(".assistant-message .markdown")?.textContent.toLowerCase().includes("pine")');
+  await until('document.querySelector(".history-group h3")?.textContent === "Today"');
+  await clickSelector(".reply-context summary");
+  await until('document.querySelector(".reply-context[open] .selected-memories")?.textContent.includes("pine notebook")');
+  await until('["Retrieval score", "Prompt tokens (estimated)", "Provider input tokens", "Provider output tokens", "Response latency"].every(label => document.querySelector(".context-details").innerText.includes(label))');
+  await until('Number(document.querySelector(".budget meter").value) > 0');
+
+  const original = 'Array.from(document.querySelectorAll(".history-link")).find(b => b.textContent.includes("What kind of notebook"))';
+  const answer = await js('document.querySelector(".assistant-message .markdown").textContent');
+  await click("New chat");
+  await until('document.querySelector(".chat-welcome") && document.activeElement.id === "message"');
+  await until('document.querySelectorAll(".history-link").length === 1');
+  await js(original + ".click()");
+  await until(`document.querySelector(".assistant-message .markdown")?.textContent === ${JSON.stringify(answer)}`);
+  await clickSelector(".history-actions button[aria-label^=Rename]");
+  await until('document.querySelector("dialog[open] input") === document.activeElement');
+  await input('dialog input', "Persistent browser chat");
   await click("Save title");
-  await until('document.querySelector(".history-list").innerText.includes("Persistent browser chat")');
-  await send("Page.reload");
-  await until('document.querySelector(".history-list")?.innerText.includes("Persistent browser chat") && document.body.innerText.includes("Sign out")');
-  const reopen = 'Array.from(document.querySelectorAll(".history-list button")).find(b => b.textContent.includes("Persistent browser chat"))';
-  await until(`Boolean(${reopen} && !${reopen}.disabled)`);
+  await until('document.querySelector(".history-list").innerText.includes("Persistent browser chat") && !document.querySelector("dialog")');
+  await click("Memory Explorer");
+  await click("Delete");
+  await until('document.querySelector("dialog[open]")?.innerText.includes("backups are retained")');
+  await click("Delete memory");
+  await until('document.body.innerText.includes("No saved memories.")');
+  const reopen = 'Array.from(document.querySelectorAll(".history-link")).find(b => b.textContent.includes("Persistent browser chat"))';
   await js(reopen + ".click()");
-  await until(`document.querySelector(".assistant-message .content-text")?.textContent === ${JSON.stringify(answer)}`);
+  await until('Boolean(document.querySelector(".assistant-message"))');
+  await clickSelector(".reply-context summary");
+  await until('document.querySelector(".reply-context[open]")?.innerText.includes("trace was cleared")');
+
+  // A stored response fixture gives deterministic Markdown coverage independent of model formatting.
+  const markdown = [
+    "## Markdown fixture", "", "**Bold**", "", "- A list item", "",
+    "```python", "print('context')", "```", "",
+    '<img src="https://example.test/raw" onerror="window.rawHtmlRan=true">',
+    "![external media](https://example.test/markdown.png)",
+    "[unsafe](javascript:alert%281%29) [safe](https://example.org/)",
+  ].join("\n");
+  execFileSync(".venv/bin/python", ["-c", `
+import hashlib, os, sqlite3, sys
+from pathlib import Path
+from datetime import datetime, UTC, timedelta
+workspace = hashlib.sha256(os.environ["CONTEXTFORGE_TOKEN"].encode()).hexdigest()
+stamp = (datetime.now(UTC) - timedelta(days=3)).isoformat()
+with sqlite3.connect(Path(os.environ["CONTEXTFORGE_DATA"]) / "contextforge.sqlite") as db:
+    db.execute("INSERT INTO conversations(id,workspace,created,updated,title) VALUES (?,?,?,?,?)",
+               ("browser-markdown", workspace, stamp, stamp, "Archived Markdown fixture"))
+    db.execute("INSERT INTO messages VALUES (?,?,?,?,?,?)",
+               ("browser-markdown-reply", workspace, "browser-markdown", "assistant", sys.argv[1], stamp))
+`, markdown], { stdio: "pipe" });
+  await send("Page.reload");
+  await until('document.querySelector(".chat-welcome") && document.querySelectorAll(".history-group h3").length === 2');
+  await click("Archived Markdown fixture");
+  await until('document.querySelector(".markdown h2")?.textContent === "Markdown fixture"');
+  await until('document.querySelector(".markdown strong")?.textContent === "Bold" && document.querySelector(".markdown ul li").textContent === "A list item"');
+  await until('document.querySelector(".markdown pre code")?.textContent.includes("print")');
+  await until('!document.querySelector(".markdown img") && !window.rawHtmlRan && document.querySelectorAll(".markdown a").length === 1 && document.querySelector(".markdown a").href === "https://example.org/"');
+  await send("Browser.grantPermissions", { origin: new URL(dashboard).origin, permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] });
+  await clickSelector('[aria-label="Copy response"]');
+  await until('document.querySelector(".copy-status")?.textContent === "Response copied."');
+  const clipboard = await send("Runtime.evaluate", { expression: "navigator.clipboard.readText()", awaitPromise: true, returnByValue: true });
+  if (clipboard.result?.result.value !== markdown) throw Error("Copied response did not match the saved Markdown");
+
+  await js(reopen + ".click()");
+  await until(`document.querySelector(".assistant-message .markdown")?.textContent === ${JSON.stringify(answer)}`);
+  await clickSelector(".reply-context summary");
+  await until('document.querySelector(".reply-context[open]")?.innerText.includes("replies generated in this tab")');
 
   const exited = once(chrome, "exit", { signal: AbortSignal.timeout(10000) });
   void send("Browser.close");
@@ -243,12 +298,12 @@ with sqlite3.connect(Path(os.environ["CONTEXTFORGE_DATA"]) / "contextforge.sqlit
   socket.close();
   await restartBackend();
   await startChrome();
-  await until(`Boolean(${reopen} && !${reopen}.disabled) && document.body.innerText.includes("Sign out")`);
+  await until(`Boolean(${reopen} && !${reopen}.disabled && document.querySelector(".chat-welcome"))`);
   await js(reopen + ".click()");
-  await until(`document.querySelector(".assistant-message .content-text")?.textContent === ${JSON.stringify(answer)}`);
-  await click("Delete conversation");
+  await until(`document.querySelector(".assistant-message .markdown")?.textContent === ${JSON.stringify(answer)}`);
+  await clickSelector('.history-row[data-active] .history-actions button[aria-label^=Delete]');
   await until('document.querySelector("dialog[open]")?.textContent.includes("Saved memories")');
-  await js('document.querySelector("dialog[open] button.danger").click()');
+  await click("Delete chat");
   await until('!document.querySelector(".history-list").innerText.includes("Persistent browser chat") && !document.querySelector(".assistant-message")');
 
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
@@ -260,8 +315,9 @@ with sqlite3.connect(Path(os.environ["CONTEXTFORGE_DATA"]) / "contextforge.sqlit
   await until('!document.querySelector(".workspace").inert && document.activeElement.matches(".mobile-toggle")');
   await send("Emulation.clearDeviceMetricsOverride");
   if (browserError) throw Error(browserError);
-  console.log("Browser auth, settings, memory CRUD, retrieval and live Ollama passed. Session and transcript survived refresh and Chrome/backend restarts. Rename and delete passed.");
+  console.log("Chrome passed live Ollama, context metrics, Markdown, clipboard, date grouping, keyboard and mobile navigation, memory CRUD, rename and delete. Session and transcript survived refresh and process restarts.");
   if (!process.argv.includes("--skip-benchmark")) {
+    await clickSelector(".developer-tools summary");
     await click("Benchmarks");
     await click("Run heldout");
     const longDeadline = Date.now() + 900000;
@@ -284,6 +340,7 @@ with sqlite3.connect(Path(os.environ["CONTEXTFORGE_DATA"]) / "contextforge.sqlit
     await until('Boolean(document.querySelector(".recharts-wrapper"))');
     console.log("Browser persisted benchmark and chart passed");
   }
+  await click("Settings");
   await click("Sign out");
   await until('Boolean(document.querySelector("input[type=password]"))');
   await send("Page.reload");

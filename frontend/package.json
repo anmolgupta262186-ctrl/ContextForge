@@ -8,19 +8,20 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
+    "lucide-react": ">=0.500 <2",
+    "markdown-it": "15.0.3",
     "react": "^19",
     "react-dom": "^19",
     "react-is": "^19",
-    "recharts": "^3",
-    "lucide-react": ">=0.500 <2"
+    "recharts": "^3"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@tailwindcss/vite": "^4",
+    "@vitejs/plugin-react": "^6",
     "tailwindcss": "^4",
     "typescript": ">=5.8 <8",
-    "vite": "^8",
-    "@vitejs/plugin-react": "^6"
+    "vite": "^8"
   }
 }

@@ -36,3 +36,7 @@ Protect the storage, isolation, retrieval and budget tests if time is tight. Red
 ## Milestone 1A · Persistent authentication and conversation history
 
 Keep the existing bearer token and workspace identity for API clients. Use SQLite-backed browser sessions and same-origin cookie authentication. Expose the existing transcript storage through scoped conversation endpoints, migrate in place, and keep saved memories when a transcript is deleted. Keep context traces in the tab. Gate on offline backend regressions, MiniLM retrieval, a real Ollama chat in the browser, refresh and process restart checks, frontend type checking, and a production build.
+
+## Milestone 1B · Simplified AI assistant interface
+
+Open on a centered chat welcome screen. Group persistent history in the sidebar by local activity date and save new chats on first send. Render Markdown and expandable per-reply context, preserve the existing session and conversation APIs, and group Context Inspector and Benchmarks under Developer Tools. Keep trace payloads in the tab because they carry memory text that would require new deletion and versioning rules in SQLite. Gate on frontend type checking, a production build, backend tests, and a live browser smoke test in disposable storage. Use archived results to verify benchmark rendering.

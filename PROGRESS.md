@@ -143,3 +143,19 @@ The v2 migration preserves existing workspaces, messages, memories, and settings
 | `frontend/node_modules/.bin/tsc --project frontend/tsconfig.json --noEmit`, `npm --prefix frontend run build`, `git diff --check` | Type checking, the Vite production build, and the diff check passed. |
 
 Validation used disposable storage. No benchmark suite ran, and no dependency, retrieval algorithm, or infrastructure change was required.
+
+## 2026-11-30 · Milestone 1B · Simplified AI assistant interface
+
+Chat opens to the centered ContextForge welcome screen. Saved chats appear in the sidebar grouped by local activity date. A new draft is saved on first send, and existing chats can be reopened, renamed, or deleted from the sidebar. The composer supports Enter to send and Shift+Enter for a new line. Assistant replies render Markdown with fenced code blocks and a button to copy the original Markdown. The interface shows generation progress while the existing chat request runs. Memory Explorer remains in the sidebar, Context Inspector and Benchmarks are under Developer Tools, and Settings contains model, memory budget, and session controls.
+
+Each reply's **View context** shows selected memory text and scores, elapsed response time, labeled token estimates, and provider token counts when available. Traces, warnings, and metrics remain tab-only. Persisting raw traces would save additional copies of memory text beyond the existing retention and deletion path. A durable implementation would need workspace-scoped, versioned references and behavior for revised or deleted memories. A browser refresh restores access to the transcript through the sidebar and clears context details. Memory edits and deletion clear cached trace text in the same tab.
+
+Added pinned `markdown-it` 15.0.3 (MIT) for CommonMark parsing. Its six locked dependencies declare MIT, BSD-2-Clause, or PSF-2.0 licenses. The renderer escapes raw HTML, displays Markdown image descriptions as text, and allows only HTTP, HTTPS, and mailto links. An initial smoke run caught a Markdown image becoming a clickable fallback link and a restart assertion returning a DOM node. The corrected renderer and boolean assertion passed the full rerun. [Markdown parser documentation](https://markdown-it.github.io/markdown-it/)
+
+| Command | Result |
+|---|---|
+| `frontend/node_modules/.bin/tsc --project frontend/tsconfig.json --noEmit` | Passed. |
+| `npm --prefix frontend run build` | Passed with Vite 8.4.0. |
+| `HF_HUB_OFFLINE=1 python -m pytest -q` | 33 passed and 1 opt-in provider test skipped in 1.98 s. |
+| `HF_HUB_OFFLINE=1 bash scripts/browser-check.sh --skip-benchmark --archived-report` | Passed in headless Chrome using disposable SQLite and Qdrant, live Ollama, and real MiniLM. Verified session and transcript persistence through refresh and browser/backend restarts, sign-out persistence, workspace memory CRUD and context inspection, date grouping, chat reopen/rename/delete, Markdown and clipboard behavior, dark/light theme switching, and mobile keyboard navigation. Benchmarks rendered the existing archived report. |
+| `git diff --check` | Passed. |
