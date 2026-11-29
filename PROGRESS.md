@@ -116,3 +116,15 @@ The first full live regression run passed 28 tests and failed the restart-and-re
 `HF_HUB_OFFLINE=1 CONTEXTFORGE_LIVE_TEST=1 python -m pytest -q` passed all 30 tests in 67.61 s, including Ollama classification, punctuation-variant deduplication and compound recall after restart. `HF_HUB_OFFLINE=1 python -m scripts.retrieval_check` passed the real MiniLM development-label, paraphrase and unrelated-query checks. `git diff --check` passed. The held-out fixture and both archived report files matched their original SHA-256 checksums. The held-out questions were excluded from tuning and the historical scores were preserved.
 
 The independent five-turn recheck after the classification fix again passed 3/3 recall rubrics and used one extraction call. It finished in 21.835 s and left one active photography preference. This run followed the full live suite on the same Ollama process.
+
+## 2026-11-30 · Frontend redesign
+
+Redesigned the Vite dashboard with a dark theme, optional light mode, indigo and violet accents, the original geometric brand mark, and collapsible navigation. The playground keeps conversations and their traces in memory for the open tab because the API has no conversation-list or history endpoint. Switching workspace tokens clears that tab history. The Memory Explorer loads scoped API pages for search and filters and shows structured revision snapshots. The Context Inspector displays backend scores and token estimates. Benchmarks compare successful recorded rows by budget and metric and show the sample count for each strategy.
+
+| Command | Result |
+|---|---|
+| `npm --prefix frontend run build` | TypeScript checking and Vite 8.4.0 production build passed. The Recharts comparison remains a lazy-loaded chunk. |
+| `HF_HUB_OFFLINE=1 bash scripts/browser-check.sh --skip-benchmark --archived-report` | Headless Chrome passed invalid-token recovery, theme switching, desktop sidebar collapse, mobile navigation and Escape focus, scoped memory CRUD and search, filtering and revision history, retrieval scores and the token meter, live Ollama chat, and switching back to a prior conversation. The benchmark view showed the empty state and then matched the archived held-out report's recorded retrieval p95, ContextForge packed recall and sample count. |
+| `git diff --check` | Passed. |
+
+The initial smoke attempt found existing listeners on the usual development ports. The smoke runner now uses separate configurable ports, temporary storage and a separate Vite cache. Browser testing also caught a frontend module path intercepted by Vite's API proxy. Renaming the module resolved the blank page. The archive was loaded into disposable SQLite through the smoke harness and served by FastAPI. No benchmark was executed and no backend or dependency lock changed.
