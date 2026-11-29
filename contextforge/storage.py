@@ -1,6 +1,8 @@
 import sqlite3
+from collections import OrderedDict
 from contextlib import contextmanager
 from pathlib import Path
+from threading import Lock
 
 
 class Database:
@@ -8,16 +10,16 @@ class Database:
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
         self.path = directory / "contextforge.sqlite"
+        self.lexical_cache = OrderedDict()
+        self.lexical_lock = Lock()
         with self.connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version > 2:
+            migrations = ("schema.sql", "schema_v2.sql", "schema_v3.sql")
+            if version > len(migrations):
                 raise RuntimeError("Database requires a newer ContextForge version")
-            if version == 0:
-                schema = Path(__file__).with_name("schema.sql").read_text()
-                db.executescript("BEGIN IMMEDIATE;\n" + schema + "\nCOMMIT;")
-            if version < 2:
-                migration = Path(__file__).with_name("schema_v2.sql").read_text()
+            for filename in migrations[version:]:
+                migration = Path(__file__).with_name(filename).read_text()
                 db.executescript("BEGIN IMMEDIATE;\n" + migration + "\nCOMMIT;")
 
     @contextmanager

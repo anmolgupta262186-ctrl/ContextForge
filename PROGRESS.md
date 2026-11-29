@@ -189,3 +189,22 @@ The retrieval-only run completed 560 comparisons across the five strategies and 
 | `git diff --check` | Passed. |
 
 Live strict correctness was 7/8 full history, 4/8 sliding window, 6/8 semantic, 5/8 hybrid and 6/8 ContextForge. Hybrid returned the only labeled contradiction (1/8). All five prompts for the injection case included the embedded marker in context, with zero marker outputs. ContextForge used 1,849 provider input tokens versus 6,348 for full history (70.9% fewer). On the single live long-history case it used 224 versus 1,782 (87.4% fewer), and both answered correctly. ContextForge's 12.5 percentage-point strict accuracy gap exceeded the proposed five-point tolerance on this eight-case sample. The report lists prompt estimates independently of Ollama input and output counts. Synthetic backgrounds, pre-seeded status, exact output formatting and shared provider cache effects limit interpretation.
+
+## 2026-11-30 · Retrieval performance optimization
+
+Implemented workspace- and strategy-scoped BM25 reuse with a bounded in-process cache. SQLite v3 triggers update corpus generations atomically with active memory creation, edits, deletion and contradiction resolution. Candidate data and corpus generations come from the same read snapshot. Dense hits still require an active SQLite record in the correct workspace and at the same version. Source-filtered queries preserve their original document statistics.
+
+| Active memories | Retrieval p50 before → warm | Retrieval p95 before → warm | Retained cache per strategy |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 27.27 → 16.77 ms | 46.22 → 26.75 ms | 0.52 MiB |
+| 10,000 | 188.39 → 100.22 ms | 204.43 → 106.07 ms | 4.70 MiB |
+
+The paired offline benchmark matched all ranked and packed IDs and recovered all targets at recall@10. At 10,000 records, payload filtering averaged 67.02 ms of the 77.40 ms Qdrant Local search, while cosine scoring averaged 9.70 ms. The profile identified workspace filtering as the largest remaining cost. The benchmark measures stable-corpus reads. A first query with an empty cache took 166.95 ms at 10,000 records. [Reproduction instructions and report](benchmarks/results/retrieval-performance.md) · [Raw measurements](benchmarks/results/retrieval-performance.json)
+
+| Command or check | Observed result |
+| --- | --- |
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m benchmarks.retrieval_performance --output benchmarks/results/retrieval-performance.json` | 20 matching pairs per scale with zero provider calls. Independently verified percentiles, ranking parity, packed IDs and all 40 top-ten hits from the raw rows. |
+| `HF_HUB_OFFLINE=1 python -m pytest -q` | 39 passed and one opt-in Ollama test skipped in 1.32 s. Regression coverage includes cache reuse, committed writes and rollbacks, workspace isolation, source exclusion, stale dense versions, and a writer committing during a retrieval snapshot. |
+| `git diff --check` and comparison against the starting checkpoint | Passed. Original and expanded datasets, archived reports and frontend sources matched the starting checkpoint. |
+
+Migration and benchmarking were validated with disposable storage. Existing user data was not opened by the benchmark.
