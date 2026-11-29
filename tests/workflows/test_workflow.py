@@ -135,11 +135,15 @@ def test_conversational_ingestion_stores_full_typed_memories_once(store):
     assert greeting["facts"] == [] and greeting["usage"]["extraction"] is None
     assert len(greeting["prompt"]) == 2
     assert "Respond directly and naturally" in greeting["prompt"][0][1]
-    for content in (*LABELS, LEARNING + "."):
+    for content in LABELS:
         state = turn(flow, content, greeting["conversation"])
         assert [fact.content for fact in state["facts"]] == [content]
         assert state["prompt"][-1] == ("human", content)
         assert json.loads(state["prompt"][-2][1])["recent_turns"]
+    repeated = turn(flow, LEARNING + ".", greeting["conversation"])
+    assert not repeated["facts"] and repeated["usage"]["extraction"] is None
+    question = turn(flow, "What is my current topic")
+    assert not question["facts"] and question["usage"]["extraction"] is None
     check_stored(db)
 
 
@@ -165,6 +169,50 @@ def test_legacy_fragment_output_cannot_create_memories(store):
         assert records(conn, "alice") == []
 
 
+def test_correction_cues_do_not_apply_to_incidental_now(store):
+    db, index = store
+    flow = Workflow(db, index, "fixture")
+    flow.llm = FixtureProvider()
+    turn(flow, "I prefer black tea.")
+    turn(flow, "For now I prefer green tea.")
+    turn(flow, "I now prefer herbal tea.")
+    with db.connect() as conn:
+        assert {r["content"]: r["status"] for r in records(conn, "alice")} == {
+            "I prefer black tea.": "superseded",
+            "For now I prefer green tea.": "review",
+            "I now prefer herbal tea.": "active",
+        }
+
+
+def test_explicit_learning_is_typed_even_when_model_uses_preference_label(store):
+    db, index = store
+    flow = Workflow(db, index, "fixture")
+    flow.llm = FixtureProvider()
+    state = turn(flow, "I'm currently studying printmaking.")
+    fact, = state["facts"]
+    assert (fact.kind, fact.subject, fact.attribute) == ("episode", "user", "learning topic")
+
+
+def test_exact_retry_reconciles_previously_committed_memory(store, monkeypatch):
+    db, index = store
+    flow = Workflow(db, index, "fixture")
+    flow.llm = FixtureProvider()
+
+    def fail(*args, **kwargs):
+        raise OSError("simulated interruption")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(index.client, "upsert", fail)
+        with pytest.raises(OSError):
+            turn(flow, "I prefer white tea.")
+    duplicate = turn(flow, "I prefer white tea!")
+    assert duplicate["usage"]["extraction"] is None
+    assert index.client.count("memories").count == 1
+    with db.connect() as conn:
+        assert len(records(conn, "alice")) == 1
+        assert not conn.execute("SELECT 1 FROM index_jobs").fetchone()
+
+
 @pytest.mark.skipif(
     os.getenv("CONTEXTFORGE_LIVE_TEST") != "1", reason="requires local Ollama"
 )
@@ -181,7 +229,7 @@ def test_ollama_conversational_memory(tmp_path):
         assert not first["facts"] and not first["trace"]["selected"]
         assert re.search(r"\b(?:hi|hello|hey)\b", first["answer"], re.IGNORECASE)
         assert not any(word in first["answer"].casefold() for word in ("json", "evidence"))
-        for content in (*LABELS, LEARNING + "."):
+        for content in LABELS:
             state = turn(flow, content, conversation)
             assert not state["warnings"]
             assert [fact.content for fact in state["facts"]] == [content]
@@ -189,6 +237,8 @@ def test_ollama_conversational_memory(tmp_path):
                 phrase in state["answer"].casefold()
                 for phrase in ("json", "evidence", "don't have any prior")
             )
+        repeated = turn(flow, LEARNING + ".", conversation)
+        assert not repeated["facts"] and repeated["usage"]["extraction"] is None
         check_stored(db)
     finally:
         index.client.close()

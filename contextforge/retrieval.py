@@ -57,7 +57,7 @@ def retrieve(
     bm25 = BM25Okapi(list(corpus.values())) if any(corpus.values()) else None
     dense, lexical, fusion = {}, {}, {}
     views = query_views(query) if strategy == "contextforge" else [query]
-    for view in views:
+    for view, points in zip(views, index.search_many(workspace, views), strict=True):
         words = tokens(view)
         lexical_view = {}
         if words and bm25 is not None:
@@ -71,7 +71,7 @@ def retrieve(
         dense_view = {
             # Qdrant Local cosine scores vary in the last float32 digits across calls.
             str(p.id): round(p.score, 6)
-            for p in index.search(workspace, view)
+            for p in points
             if str(p.id) in rows and p.payload["version"] == rows[str(p.id)]["version"]
         }
         fused_view = {}

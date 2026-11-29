@@ -72,3 +72,47 @@ Generation now addresses the latest user message and keeps retrieved content and
 | `HF_HUB_OFFLINE=1 CONTEXTFORGE_LIVE_TEST=1 python -m pytest -q tests/workflows/test_workflow.py -k ollama` | 1 passed, 5 deselected in 84.89 s with real Ollama `llama3.2:3b` and MiniLM. The greeting and declarations received conversational replies. Repeating the study statement with terminal punctuation left exactly three active, sourced memories. After reopening Qdrant in a new conversation, the combined question selected both requested memories, excluded the residence fact and returned Java and Binary Search Trees. |
 
 The extraction unit is a sentence or line. Labels are model-generated, clause splitting is heuristic, and ambiguous near-duplicates still go to review. Existing user memories and their index were left intact. Neither the held-out suite nor the 10,000-record stress test ran.
+
+## 2026-11-30 · Live held-out benchmark
+
+`python -m benchmarks.run --suite heldout` exited 0 with disposable SQLite and Qdrant storage. Ran all five approved strategies in natural and equal-budget modes against the three unchanged held-out questions and 24 seeded distractors. All 27 eligible generations completed with zero provider errors. The three equal-budget full-history prompts each required 2,770 estimated context tokens and were excluded by the 512-token cap. [Raw results](benchmarks/results/heldout.json) and [benchmark report](benchmarks/results/heldout.md).
+
+| Strategy | Natural / equal recall@10 | Natural / equal packed recall | Natural / equal rubric correct | Natural / equal provider input tokens |
+| --- | ---: | ---: | ---: | ---: |
+| Full history | 100% / — | 100% / — | 3/3 / 0 eligible | 2,504 / — |
+| Sliding window | 0% / 0% | 0% / 0% | 0/3 / 0/3 | 716 / 716 |
+| Semantic RAG | 100% / 100% | 100% / 100% | 3/3 / 2/3 | 1,697 / 702 |
+| Standard hybrid RAG | 100% / 100% | 100% / 100% | 3/3 / 2/3 | 1,697 / 702 |
+| ContextForge | 100% / 100% | 100% / 100% | 3/3 / 3/3 | 421 / 421 |
+
+ContextForge used 83.19% fewer provider-reported input tokens than natural full history, with a 0 percentage-point rubric difference across three pairs. Precision@10 was 10% for each strategy with a hit in every eligible case and 0% for sliding window. Total provider usage was 9,576 input and 773 output tokens. The JSON reports UTF-8-based input estimates separately from Ollama usage. Every call used `llama3.2:3b`, temperature 0, an 8,192-token context and a 256-token output cap.
+
+Sliding window missed DuckDB, rooibos and Thursday in both modes because none of the gold records reached its prompt. Equal-budget semantic and hybrid both failed to answer Thursday despite packing the gold record. ContextForge supplied the expected substrings in both modes, but its tea answer contradicted itself and its Beacon answer qualified Thursday after claiming it lacked a specific weekday. The substring rubric and support proxy both count these as passes. Three single-fact cases cannot establish long-context performance or general answer quality.
+
+Standalone ContextForge retrieval p50/p95 was 7.946/10.754 ms after index setup. Natural ContextForge strategy-row p50/p95 was 3.390/4.890 s, versus 23.258/27.028 s for full history. The fixed execution order and shared Ollama process leave warmup and cache effects in those timings. Total runtime was 224.163 s, with 5.073 s runner CPU, 660,696 KiB peak runner RSS, 3.214 s index setup and 213,586 bytes of temporary storage files. Ollama process observations covered only visible matching processes (0.34 CPU seconds and 33,280,000 bytes maximum sampled RSS), so model-runner resource totals remain unverified. The run bypassed extraction. The 10,000-record stress test was outside this benchmark run.
+
+## 2026-11-30 · Response quality and performance
+
+Reviewed the archived benchmark and reproduced its failure mode with independent development examples. The previous rubric accepted an expected value anywhere in the answer, including after a disclaimer that the same detail was unknown. Generation now asks for short, direct recall, treats recent assistant replies as conversation, and ignores instructions embedded in the untrusted JSON without repeating them. One intermediate prompt did repeat the synthetic injection marker while discussing it. The validated prompt omitted it and returned both requested facts. New benchmark runs require whole labeled values and reject explicit denials and uncertainty. The development cases also support case-specific required and forbidden patterns. These rules miss unlisted contradictions and unsupported claims, so they remain checks for labeled short answers.
+
+Memory extraction skips clear unpunctuated questions and already stored text after case, whitespace and terminal-punctuation normalization. A repeat can still recover a committed outbox job after index failure. Explicit corrections require a recognized phrase and a single matching active record. A proposed replacement that also conflicts with another record stays in review and leaves the current value active. Exact duplicates skip semantic lookup, and safe similarity bounds avoid expensive full edit comparisons for unrelated text. Compound retrieval batches MiniLM embeddings and Qdrant requests while keeping workspace, version and ranking checks. The schema and existing user data were untouched.
+
+| Development measurement | Original workflow | Optimized workflow |
+| --- | ---: | ---: |
+| Strict recall rubric on three independent questions | 0/3 | 3/3 |
+| Extraction calls across five turns | 3 | 1 |
+| Provider generation input / output tokens | 693 / 244 | 918 / 73 |
+| Provider input / output tokens including extraction | 1,482 / 292 | 1,122 / 115 |
+| Total wall time across five turns | 45.663 s | 27.383 s |
+| Warm compound retrieval median, 1,000 records | 87.185 ms | 78.394 ms |
+| SQL create median, 1,000 records | 64.921 ms | 15.183 ms |
+
+Ran `HF_HUB_OFFLINE=1 python -m benchmarks.response_dev` with local Ollama `llama3.2:3b` at temperature 0 in temporary storage. The original workflow at `23fe95b` ran the same five messages with the same seed records. Its compound answer mentioned both values and also denied recalling one. The optimized run returned the lock brand, both compound values, and a concise unknown response. It stored one correctly typed photography preference across two variants, although the acknowledgment still offered generic commentary. This was one sequential run per version with uncontrolled Ollama warmup and cache state. The longer system prompt increased generation input tokens. The optimized compound turn took 5.051 s versus 4.861 s in the original run. Neither the timing nor answer sample supports a general claim about provider performance.
+
+`HF_HUB_OFFLINE=1 python -m benchmarks.response_profile` measures nine warm calls per operation against 1,000 synthetic records. Retrieval includes SQLite, BM25, MiniLM and Qdrant. The SQL creation probe rolls back each insert and excludes embedding and index reconciliation. The baseline used the same probe with imports from an archived copy of `23fe95b`. SQLite corpus reads and the BM25 rebuild still scale with workspace size. Correction recognition and relationship labels remain heuristic.
+
+The first full live regression run passed 28 tests and failed the restart-and-recall test. Ollama had selected the learning statement but copied the example's preference label and attribute. Extraction now assigns the episode type and learning-topic relationship to clearly worded first-person learning statements it selects. Clear first-person likes and dislikes also retain the preference type. Other statements still use the model's validated labels.
+
+`HF_HUB_OFFLINE=1 CONTEXTFORGE_LIVE_TEST=1 python -m pytest -q` passed all 30 tests in 67.61 s, including Ollama classification, punctuation-variant deduplication and compound recall after restart. `HF_HUB_OFFLINE=1 python -m scripts.retrieval_check` passed the real MiniLM development-label, paraphrase and unrelated-query checks. `git diff --check` passed. The held-out fixture and both archived report files matched their original SHA-256 checksums. The held-out questions were excluded from tuning and the historical scores were preserved.
+
+The independent five-turn recheck after the classification fix again passed 3/3 recall rubrics and used one extraction call. It finished in 21.835 s and left one active photography preference. This run followed the full live suite on the same Ollama process.

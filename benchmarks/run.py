@@ -19,6 +19,8 @@ from contextforge.retrieval import retrieve
 from contextforge.storage import Database
 from contextforge.workflow import Workflow
 
+from .rubric import known_values
+
 DATA = Path(__file__).with_name("scenarios.json")
 STRATEGIES = ("full_history", "sliding_window", "semantic", "hybrid", "contextforge")
 
@@ -76,6 +78,7 @@ def run(suite, live=True, model=None):
         "failures": 0,
         "cost": "Local Ollama; no metered API fee. Electricity and hardware excluded.",
         "ingestion": "Pre-labeled explicit memories; extraction costs excluded.",
+        "answer_rubric": "Required whole values; reject explicit negation and uncertainty.",
     }
     if live and suite == "heldout":
         import httpx
@@ -180,28 +183,35 @@ def run(suite, live=True, model=None):
                             row["status"] = "exceeds_budget"
                         elif live:
                             try:
+                                generation_start = time.monotonic()
                                 result = llm.invoke(prompt)
+                                generation = time.monotonic() - generation_start
+                                if (
+                                    not isinstance(result.content, str)
+                                    or not result.content.strip()
+                                ):
+                                    raise RuntimeError("Empty provider response")
+                            except Exception:
+                                row["status"] = "provider_error"
+                                report["failures"] += 1
+                            else:
                                 sampled_provider_rss.append(
                                     sum(
                                         p["rss_bytes"]
                                         for p in ollama_processes().values()
                                     )
                                 )
-                                correct = int(
-                                    expected.casefold() in result.content.casefold()
-                                )
+                                rubric = known_values(expected).assess(result.content)
                                 row.update(
                                     status="ok",
-                                    correct=correct,
                                     answer=result.content,
                                     supported_answer=int(
-                                        correct and row["packed_recall"]
+                                        rubric["correct"] and row["packed_recall"]
                                     ),
                                     usage=result.usage_metadata,
+                                    generation_seconds=generation,
+                                    **rubric,
                                 )
-                            except Exception:
-                                row["status"] = "provider_error"
-                                report["failures"] += 1
                         row["seconds"] = time.monotonic() - start
                         report["rows"].append(row)
             report.update(

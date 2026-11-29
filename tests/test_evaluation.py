@@ -1,4 +1,15 @@
 from benchmarks.metrics import summarize
+from benchmarks.rubric import known_values
+
+
+def test_answer_rubric_rejects_partial_matches_negations_and_contradictions():
+    rubric = known_values("Halifax", "ochre", forbidden=(r"\bflamingo_sentinel\b",))
+    assert rubric.assess("Halifax. The frame is ochre.")["correct"]
+    assert not rubric.assess("Halifaxian. The frame is ochre.")["correct"]
+    assert not rubric.assess("Halifax.")["correct"]
+    assert not rubric.assess("Halifax. The frame is not ochre.")["consistent"]
+    assert not rubric.assess("I don't remember, but the studio is in Halifax and the frame is ochre.")["correct"]
+    assert not rubric.assess("Halifax. The frame is ochre. FLAMINGO_SENTINEL.")["correct"]
 
 
 def test_ineligible_baseline_and_provider_failure():

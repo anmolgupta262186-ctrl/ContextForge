@@ -137,7 +137,7 @@ def add(fact: Fact, w=Depends(scope)):
                 db,
                 w,
                 fact,
-                semantic_matches=app.state.index.search(w, fact.content, limit=3),
+                semantic_matches=lambda: app.state.index.search(w, fact.content, limit=3),
             )
         app.state.index.reconcile()
     return result

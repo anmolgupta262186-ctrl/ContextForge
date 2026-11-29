@@ -42,7 +42,11 @@ def test_compound_recall_gates_each_intent(store, monkeypatch, query, study_inte
             )
         ]
 
-    monkeypatch.setattr(index, "search", search)
+    def search_many(workspace, views):
+        assert views == [query, query.split(" and ")[0], study_intent]
+        return [search(workspace, view) for view in views]
+
+    monkeypatch.setattr(index, "search_many", search_many)
     rows = {row["id"]: row for row in retrieve(db, index, "alice", query)}
     assert rows[preference["id"]]["reason"] == "candidate"
     assert rows[learning["id"]]["reason"] == "candidate"

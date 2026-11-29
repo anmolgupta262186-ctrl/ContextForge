@@ -79,13 +79,21 @@ class Index:
                     )
 
     def search(self, workspace, query, limit=30):
+        return self.search_many(workspace, [query], limit)[0]
+
+    def search_many(self, workspace, queries, limit=30):
+        condition = models.FieldCondition(
+            key="workspace", match=models.MatchValue(value=workspace)
+        )
+        scope = models.Filter(must=[condition])
         with self.lock:
-            condition = models.FieldCondition(
-                key="workspace", match=models.MatchValue(value=workspace)
-            )
-            return self.client.query_points(
+            results = self.client.query_batch_points(
                 COLLECTION,
-                query=self.embed([query])[0],
-                query_filter=models.Filter(must=[condition]),
-                limit=limit,
-            ).points
+                requests=[
+                    models.QueryRequest(
+                        query=vector, filter=scope, limit=limit, with_payload=True
+                    )
+                    for vector in self.embed(queries)
+                ],
+            )
+        return [result.points for result in results]

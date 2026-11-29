@@ -16,6 +16,7 @@ def summarize(rows):
             group = [r for r in rows if r["mode"] == mode and r["strategy"] == strategy]
             eligible = [r for r in group if r["status"] != "exceeds_budget"]
             ok = [r for r in eligible if r["status"] == "ok"]
+            consistency = [r["consistent"] for r in ok if "consistent" in r]
             paired = [
                 r
                 for r in ok
@@ -42,8 +43,9 @@ def summarize(rows):
                 if eligible
                 else None,
                 "accuracy": sum(r["correct"] for r in ok) / len(eligible)
-                if ok
+                if eligible
                 else None,
+                "answer_consistency": mean(consistency) if consistency else None,
                 "answer_supported_proxy": mean(r["supported_answer"] for r in ok)
                 if ok
                 else None,

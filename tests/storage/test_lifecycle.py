@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from contextforge.memory import Fact, create, delete, edit, one
@@ -75,3 +77,38 @@ def test_index_failure_then_restart(tmp_path, monkeypatch):
         assert recovered.client.count("memories").count == 0
     finally:
         recovered.client.close()
+
+
+def test_ambiguous_correction_keeps_existing_active_value(store):
+    database, index = store
+    with database.connect() as conn:
+        existing = create(conn, "alice", Fact(
+            content="My bicycle uses rim brakes.", subject="user", attribute="brake type"
+        ))
+        other = create(conn, "alice", Fact(
+            content="The shop sells hydraulic brakes.", subject="shop", attribute="inventory"
+        ))
+        correction = create(
+            conn, "alice",
+            Fact(content="My bicycle now uses hydraulic brakes.", subject="user", attribute="brake type"),
+            explicit_update=True,
+            semantic_matches=lambda: [
+                SimpleNamespace(id=other["id"], score=0.95, payload={"version": 1})
+            ],
+        )
+        assert correction["status"] == "review"
+        assert one(conn, "alice", existing["id"])["status"] == "active"
+        assert not conn.execute("SELECT 1 FROM revisions").fetchone()
+    index.reconcile()
+    assert index.client.count("memories").count == 2
+
+
+def test_exact_duplicate_skips_semantic_search(store):
+    database, _ = store
+    with database.connect() as conn:
+        row = create(conn, "alice", Fact(content="I collect seashells."))
+        duplicate = create(
+            conn, "alice", Fact(content="I   collect SEASHELLS!"),
+            semantic_matches=lambda: pytest.fail("duplicate needs no vector search"),
+        )
+        assert duplicate["id"] == row["id"]

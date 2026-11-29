@@ -62,7 +62,28 @@ def revise(db, row, reason):
 
 
 def normalized_content(text):
-    return " ".join(text.casefold().rstrip(" .!?").split())
+    return " ".join(text.casefold().split()).rstrip(" .!?")
+
+
+def near_text(left, right):
+    matcher = SequenceMatcher(None, left, right)
+    # Both quick ratios upper-bound the full score and can rule out a match.
+    return (
+        matcher.real_quick_ratio() > 0.94
+        and matcher.quick_ratio() > 0.94
+        and matcher.ratio() > 0.94
+    )
+
+
+def exact_content(db, workspace, normalized_texts):
+    return {
+        text
+        for row in db.execute(
+            "SELECT content FROM memories WHERE workspace=? AND status IN ('active','review')",
+            (workspace,),
+        )
+        if (text := normalized_content(row["content"])) in normalized_texts
+    }
 
 
 def create(
@@ -70,19 +91,26 @@ def create(
 ):
     normalized = normalized_content(fact.content)
     status = "active"
-    rows = records(db, workspace) if source else records(db, workspace, "active")
-    for row in rows:
-        if (
-            row["status"] != "superseded"
-            and normalized == normalized_content(row["content"])
-        ):
+    with_review = "('active','review')" if source else "('active')"
+    rows = [
+        (dict(row), normalized_content(row["content"]))
+        for row in db.execute(
+            f"SELECT * FROM memories WHERE workspace=? AND status IN {with_review} ORDER BY created,id",
+            (workspace,),
+        )
+    ]
+    for row, text in rows:
+        if normalized == text:
             return row
+    if callable(semantic_matches):
+        semantic_matches = semantic_matches() if rows else ()
     near_versions = {
         (str(point.id), point.payload["version"])
         for point in semantic_matches
         if point.score >= 0.94
     }
-    for row in rows:
+    replaced = []
+    for row, text in rows:
         if row["status"] != "active":
             continue
         keyed = (
@@ -92,23 +120,25 @@ def create(
             == (row["subject"].casefold(), row["attribute"].casefold())
         )
         if keyed:
-            if explicit_update:
-                revise(db, row, "superseded")
-                db.execute(
-                    "UPDATE memories SET status='superseded',version=version+1,updated=? WHERE workspace=? AND id=?",
-                    (now(), workspace, row["id"]),
-                )
-                enqueue(db, workspace, row["id"], row["version"] + 1)
+            if explicit_update and (source is None or source != row["source"]):
+                replaced.append(row)
             else:
                 status = "review"
-        elif (row["id"], row["version"]) in near_versions or (
-            SequenceMatcher(None, normalized, normalized_content(row["content"])).ratio()
-            > 0.94
-        ):
+        elif (row["id"], row["version"]) in near_versions or near_text(normalized, text):
             # Nearly identical values can be contradictory; preserve both for review.
             status = "review"
     memory = uid()
     stamp = now()
+    if status == "active" and len(replaced) == 1:
+        row = replaced[0]
+        revise(db, row, "superseded")
+        db.execute(
+            "UPDATE memories SET status='superseded',version=version+1,updated=? WHERE workspace=? AND id=?",
+            (stamp, workspace, row["id"]),
+        )
+        enqueue(db, workspace, row["id"], row["version"] + 1)
+    elif replaced:
+        status = "review"
     db.execute(
         """INSERT INTO memories(id,workspace,content,kind,subject,attribute,importance,status,version,source,created,updated)
                   VALUES(?,?,?,?,?,?,?,?,1,?,?,?)""",
