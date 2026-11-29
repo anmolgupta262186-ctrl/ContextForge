@@ -17,10 +17,13 @@ def uid():
     return str(uuid4())
 
 
+MemoryKind = Literal["fact", "preference", "project", "episode"]
+
+
 class Fact(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     content: str = Field(min_length=1, max_length=1500)
-    kind: Literal["fact", "preference", "project", "episode"] = "fact"
+    kind: MemoryKind = "fact"
     subject: str = Field(default="", max_length=100)
     attribute: str = Field(default="", max_length=100)
     importance: float = Field(default=0.5, ge=0, le=1)
@@ -58,21 +61,30 @@ def revise(db, row, reason):
     )
 
 
+def normalized_content(text):
+    return " ".join(text.casefold().rstrip(" .!?").split())
+
+
 def create(
     db, workspace, fact, source=None, explicit_update=False, semantic_matches=()
 ):
-    normalized = " ".join(fact.content.casefold().split())
+    normalized = normalized_content(fact.content)
     status = "active"
-    active = records(db, workspace, "active")
-    for row in active:
-        if normalized == " ".join(row["content"].casefold().split()):
+    rows = records(db, workspace) if source else records(db, workspace, "active")
+    for row in rows:
+        if (
+            row["status"] != "superseded"
+            and normalized == normalized_content(row["content"])
+        ):
             return row
     near_versions = {
         (str(point.id), point.payload["version"])
         for point in semantic_matches
         if point.score >= 0.94
     }
-    for row in active:
+    for row in rows:
+        if row["status"] != "active":
+            continue
         keyed = (
             fact.subject
             and fact.attribute
@@ -90,7 +102,8 @@ def create(
             else:
                 status = "review"
         elif (row["id"], row["version"]) in near_versions or (
-            SequenceMatcher(None, normalized, row["content"].casefold()).ratio() > 0.94
+            SequenceMatcher(None, normalized, normalized_content(row["content"])).ratio()
+            > 0.94
         ):
             # Nearly identical values can be contradictory; preserve both for review.
             status = "review"

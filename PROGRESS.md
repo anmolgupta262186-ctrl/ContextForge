@@ -58,3 +58,17 @@ Resumed from `master` at `8bfebe7` with the implementation in the working tree. 
 | `bash scripts/browser-check.sh --skip-benchmark` | Headless Chrome passed settings, memory creation, editing, revision history, context inspection, deletion, the empty Benchmarks view and live chat against local Vite and FastAPI. The smoke script now opens the dashboard directly in Chrome and waits for the Vite-to-API health check. SQLite confirmed zero benchmark runs in the disposable workspace. |
 
 Enumerated the installed Python and npm lock license metadata with `python -m scripts.licenses`. Full held-out and 10k stress runs, populated benchmark charts, clean-environment reproduction and container verification remain pending. No benchmark metrics were collected in this checkpoint.
+
+## 2026-11-30 · Conversational memory quality
+
+Reproduced the evidence-focused greeting and declarative replies with local Ollama in disposable storage. The baseline saved the Java preference as a generic fact at 0.5 and omitted the learning statement in this run. Code inspection also confirmed why the reported fragments could pass validation. Any substring of a non-question statement qualified, and the same schema used for manual entry silently defaulted missing kind and importance. Retrieval used one vector for the combined question. In a separate MiniLM probe with the complete study statement seeded, its cosine was 0.202 for the combined question and 0.284 for the study clause, below the 0.35 dense cutoff in both cases.
+
+Generation now addresses the latest user message and keeps retrieved content and quoted history inside the untrusted JSON boundary. Extraction labels numbered source statements and resolves each reference back to the original text. Repeated references and case, whitespace or terminal-punctuation variants cannot create another ingested copy. Automatic importance is a deterministic kind-based policy (preference 0.80, project 0.75, episode 0.65, fact 0.55). Retrieval searches the whole query and up to four clause views, keeps the strongest fusion score per memory, and searches relationship labels in BM25. The dense cutoff remains 0.35.
+
+| Command | Observed result |
+|---|---|
+| `HF_HUB_OFFLINE=1 python -m pytest -q` | 23 passed, 1 provider test skipped in 1.51 s. Regressions cover conversational prompting, rejected fragment payloads, typed and deduplicated statements, compound retrieval, relationship-label relevance and the untrusted context boundary. |
+| `HF_HUB_OFFLINE=1 python -m scripts.retrieval_check` | Real MiniLM passed the existing development labels, paraphrase and unrelated-query checks. |
+| `HF_HUB_OFFLINE=1 CONTEXTFORGE_LIVE_TEST=1 python -m pytest -q tests/workflows/test_workflow.py -k ollama` | 1 passed, 5 deselected in 84.89 s with real Ollama `llama3.2:3b` and MiniLM. The greeting and declarations received conversational replies. Repeating the study statement with terminal punctuation left exactly three active, sourced memories. After reopening Qdrant in a new conversation, the combined question selected both requested memories, excluded the residence fact and returned Java and Binary Search Trees. |
+
+The extraction unit is a sentence or line. Labels are model-generated, clause splitting is heuristic, and ambiguous near-duplicates still go to review. Existing user memories and their index were left intact. Neither the held-out suite nor the 10,000-record stress test ran.

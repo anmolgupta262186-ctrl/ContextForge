@@ -1,13 +1,27 @@
+import json
+import os
+import re
 from types import SimpleNamespace
 
-from contextforge.workflow import Extraction, Fact, Workflow
+import pytest
+
+from contextforge.index import Index
+from contextforge.memory import records
+from contextforge.storage import Database
+from contextforge.workflow import Extraction, StatementLabel, Workflow
 
 
 class FixtureProvider:
     def with_structured_output(self, *args, **kwargs):
         return SimpleNamespace(
             invoke=lambda _: {
-                "parsed": Extraction(facts=[Fact(content="My tea is rooibos")]),
+                "parsed": Extraction(
+                    facts=[
+                        StatementLabel(
+                            statement=1, kind="preference", subject="user", attribute="tea"
+                        )
+                    ]
+                ),
                 "raw": SimpleNamespace(usage_metadata={}),
             }
         )
@@ -32,8 +46,6 @@ def test_two_conversations(store):
 
 
 def test_invalid_extraction_is_reported_and_generation_error_propagates(store):
-    import pytest
-
     db, index = store
     flow = Workflow(db, index, "fixture")
 
@@ -65,3 +77,134 @@ def test_question_fragment_is_not_ingested(store):
         {"workspace": "alice", "query": "My tea is rooibos?", "cap": 256}
     )
     assert state["facts"] == [] and not state["trace"]["selected"]
+
+
+PREFERENCE = "I prefer Java for DSA."
+LEARNING = "I am currently learning Binary Search Trees"
+PERSONAL = "I live in Pune."
+RECALL = "What is my preferred language for DSA and what topic am I studying?"
+LABELS = {
+    PREFERENCE: ("preference", "DSA language"),
+    LEARNING: ("episode", "learning topic"),
+    PERSONAL: ("fact", "residence"),
+}
+
+
+def turn(flow, text, conversation=None):
+    return flow.graph.invoke(
+        {"workspace": "alice", "query": text, "conversation": conversation, "cap": 512}
+    )
+
+
+def check_stored(db):
+    with db.connect() as conn:
+        memories = {r["content"]: r for r in records(conn, "alice")}
+        assert conn.execute("SELECT count(*) FROM memories").fetchone()[0] == 3
+    assert set(memories) == set(LABELS)
+    assert {r["kind"] for r in memories.values()} == {"preference", "episode", "fact"}
+    for content, (kind, _) in LABELS.items():
+        assert memories[content]["kind"] == kind
+        assert memories[content]["subject"] == "user"
+        assert memories[content]["status"] == "active"
+        assert memories[content]["attribute"] and memories[content]["source"]
+    assert memories[PREFERENCE]["importance"] > memories[LEARNING]["importance"]
+    assert memories[LEARNING]["importance"] > memories[PERSONAL]["importance"]
+
+
+def test_conversational_ingestion_stores_full_typed_memories_once(store):
+    db, index = store
+    flow = Workflow(db, index, "fixture")
+
+    class LabelProvider(FixtureProvider):
+        def with_structured_output(self, *args, **kwargs):
+            def invoke(prompt):
+                content = json.loads(prompt[-1][1])["1"]
+                kind, attribute = LABELS.get(content, LABELS[LEARNING])
+                label = StatementLabel(
+                    statement=1, kind=kind, subject="user", attribute=attribute
+                )
+                return {
+                    "parsed": Extraction(facts=[label, label, label]),
+                    "raw": SimpleNamespace(usage_metadata={}),
+                }
+
+            return SimpleNamespace(invoke=invoke)
+
+    flow.llm = LabelProvider()
+    greeting = turn(flow, "Hello!")
+    assert greeting["facts"] == [] and greeting["usage"]["extraction"] is None
+    assert len(greeting["prompt"]) == 2
+    assert "Respond directly and naturally" in greeting["prompt"][0][1]
+    for content in (*LABELS, LEARNING + "."):
+        state = turn(flow, content, greeting["conversation"])
+        assert [fact.content for fact in state["facts"]] == [content]
+        assert state["prompt"][-1] == ("human", content)
+        assert json.loads(state["prompt"][-2][1])["recent_turns"]
+    check_stored(db)
+
+
+def test_legacy_fragment_output_cannot_create_memories(store):
+    db, index = store
+    flow = Workflow(db, index, "fixture")
+
+    class FragmentProvider(FixtureProvider):
+        def with_structured_output(self, schema, **kwargs):
+            fragments = ("Binary", "Trees", "Binary Search Trees")
+            return SimpleNamespace(
+                invoke=lambda _: {
+                    "parsed": schema.model_validate(
+                        {"facts": [{"content": text} for text in fragments]}
+                    )
+                }
+            )
+
+    flow.llm = FragmentProvider()
+    result = turn(flow, LEARNING)
+    assert not result["facts"] and result["warnings"]
+    with db.connect() as conn:
+        assert records(conn, "alice") == []
+
+
+@pytest.mark.skipif(
+    os.getenv("CONTEXTFORGE_LIVE_TEST") != "1", reason="requires local Ollama"
+)
+def test_ollama_conversational_memory(tmp_path):
+    db = Database(tmp_path)
+    with db.connect() as conn:
+        conn.execute("INSERT INTO workspaces VALUES('alice')")
+    index = Index(tmp_path, db)
+    model = os.getenv("CONTEXTFORGE_MODEL", "llama3.2:3b")
+    try:
+        flow = Workflow(db, index, model)
+        first = turn(flow, "Hello!")
+        conversation = first["conversation"]
+        assert not first["facts"] and not first["trace"]["selected"]
+        assert re.search(r"\b(?:hi|hello|hey)\b", first["answer"], re.IGNORECASE)
+        assert not any(word in first["answer"].casefold() for word in ("json", "evidence"))
+        for content in (*LABELS, LEARNING + "."):
+            state = turn(flow, content, conversation)
+            assert not state["warnings"]
+            assert [fact.content for fact in state["facts"]] == [content]
+            assert not any(
+                phrase in state["answer"].casefold()
+                for phrase in ("json", "evidence", "don't have any prior")
+            )
+        check_stored(db)
+    finally:
+        index.client.close()
+
+    index = Index(tmp_path, db)
+    try:
+        recall = turn(Workflow(db, index, model), RECALL)
+        assert recall["conversation"] != conversation
+        assert not recall["facts"] and not recall["warnings"]
+        assert {
+            row["content"]
+            for row in recall["trace"]["candidates"]
+            if row["reason"] == "selected"
+        } == {PREFERENCE, LEARNING}
+        assert "java" in recall["answer"].casefold()
+        assert "binary search tree" in recall["answer"].casefold()
+        check_stored(db)
+    finally:
+        index.client.close()
