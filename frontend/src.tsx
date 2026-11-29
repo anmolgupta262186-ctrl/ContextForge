@@ -4,12 +4,13 @@ import {
   ChartNoAxesCombined, Database, Layers, Menu, MessagesSquare, Moon, PanelLeftClose,
   PanelLeftOpen, Server, Settings as SettingsIcon, Sun, X,
 } from "lucide-react";
-import { api, listMemories, workspaceToken, type ChatReply, type Health, type Memory, type Revision,
+import { api, ApiError, listConversations, listMemories, readConversation, type ChatReply,
+  type Conversation, type ConversationDetail, type Health, type Memory, type Revision,
   type Run, type Settings, type Trace } from "./client";
 import Benchmarks, { type Suite } from "./Benchmarks";
 import Inspector from "./Inspector";
 import MemoryExplorer, { type MemoryInput } from "./MemoryExplorer";
-import Playground, { type Conversation } from "./Playground";
+import Playground from "./Playground";
 import { Feedback, Logo } from "./ui";
 import "./style.css";
 
@@ -18,7 +19,7 @@ const pages = {
   "Memory Explorer": { icon: Database, summary: "Search, update, and review the history of memories in this workspace." },
   "Context Inspector": { icon: Layers, summary: "Explore how memories rank and what fits into the prompt." },
   Benchmarks: { icon: ChartNoAxesCombined, summary: "Compare retrieval strategies using recorded benchmark runs." },
-  Settings: { icon: SettingsIcon, summary: "Configure your local model, workspace access, and memory budget." },
+  Settings: { icon: SettingsIcon, summary: "Configure your local model and memory budget." },
 } as const;
 type Page = keyof typeof pages;
 
@@ -36,8 +37,9 @@ function App() {
   const restoreMobileFocus = useRef(false);
   const nav = useRef<HTMLElement>(null);
   const focusPage = useRef(false);
-  const workspaceRevision = useRef(0);
-
+  const sessionChannel = useRef<BroadcastChannel | null>(null);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const [health, setHealth] = useState<Health | null>(null);
   const [healthChecked, setHealthChecked] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -46,8 +48,9 @@ function App() {
     return Number.isInteger(stored) && stored >= 0 && stored <= 4096 ? stored : 2048;
   });
   const [query, setQuery] = useState("");
-  const [current, setCurrent] = useState<string | null>(null);
+  const [current, setCurrent] = useState<ConversationDetail | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [replies, setReplies] = useState<Record<string, ChatReply>>({});
   const [trace, setTrace] = useState<Trace | null>(null);
   const [memories, setMemories] = useState<Memory[]>([]);
   const [runs, setRuns] = useState<Run[]>([]);
@@ -60,17 +63,31 @@ function App() {
 
   useEffect(() => {
     let active = true;
-    const revision = workspaceRevision.current;
-    api<Health>("health", "GET", undefined, "")
+    sessionStorage.removeItem("workspace");
+    api<Health>("health")
       .then(data => { if (active) setHealth(data); })
       .catch(() => {})
       .finally(() => { if (active) setHealthChecked(true); });
-    if (workspaceToken()) {
-      api<Settings>("settings").then(data => {
-        if (active && revision === workspaceRevision.current) setSettings(data);
-      }).catch(() => {});
-    }
+    void act("Checking session…", async () => {
+      try {
+        await api("auth/session");
+      } catch (problem) {
+        if (problem instanceof ApiError && problem.status === 401) return;
+        throw problem;
+      }
+      await loadWorkspace();
+    }).finally(() => setAuthChecked(true));
     return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const channel = new BroadcastChannel("contextforge-session");
+    channel.onmessage = () => window.location.reload();
+    sessionChannel.current = channel;
+    return () => {
+      sessionChannel.current = null;
+      channel.close();
+    };
   }, []);
 
   useEffect(() => {
@@ -98,8 +115,8 @@ function App() {
       try {
         const results = await api<Run[]>("benchmarks/results");
         if (active) setRuns(results);
-      } catch {
-        if (active) setError("Could not refresh run status.");
+      } catch (problem) {
+        if (active) handleError(problem);
       } finally {
         pending = false;
       }
@@ -120,6 +137,24 @@ function App() {
     setMobileMenu(false);
   }
 
+  function clearWorkspace() {
+    setAuthenticated(false);
+    setPage("Playground");
+    setCurrent(null);
+    setConversations([]);
+    setReplies({});
+    setQuery("");
+    setTrace(null);
+    setMemories([]);
+    setRuns([]);
+    setSettings(null);
+  }
+
+  function handleError(problem: unknown) {
+    if (problem instanceof ApiError && problem.status === 401) clearWorkspace();
+    setError(problem instanceof Error ? problem.message : "Request failed.");
+  }
+
   async function act(label: string, fn: () => Promise<void>) {
     if (action.current) return;
     action.current = true;
@@ -129,7 +164,7 @@ function App() {
     try {
       await fn();
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "Request failed.");
+      handleError(problem);
     } finally {
       action.current = false;
       setBusy("");
@@ -138,8 +173,36 @@ function App() {
 
   const refresh = async () => setMemories(await listMemories());
 
+  async function loadWorkspace() {
+    setAuthenticated(true);
+    const [configuration, history] = await Promise.all([api<Settings>("settings"), listConversations()]);
+    setSettings(configuration);
+    setConversations(history);
+    if (history.length) setCurrent(await readConversation(history[0].id));
+  }
+
+  function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const token = new FormData(form).get("token");
+    form.reset();
+    void act("Signing in…", async () => {
+      await api("auth/login", "POST", { token });
+      sessionChannel.current?.postMessage("changed");
+      await loadWorkspace();
+    });
+  }
+
+  function signOut() {
+    void act("Signing out…", async () => {
+      await api("auth/logout", "POST");
+      clearWorkspace();
+      sessionChannel.current?.postMessage("changed");
+    });
+  }
+
   function navigate(next: Page) {
-    if (action.current) return;
+    if (action.current || !authenticated) return;
     setMobileMenu(false);
     if (next === page) {
       heading.current?.focus();
@@ -152,36 +215,70 @@ function App() {
     if (next === "Memory Explorer") void act("Loading memories…", refresh);
     if (next === "Benchmarks") void act("Loading benchmark runs…", async () => setRuns(await api<Run[]>("benchmarks/results")));
     if (next === "Settings") void act("Loading settings…", async () => {
-      if (workspaceToken()) {
-        try {
-          setSettings(await api<Settings>("settings"));
-        } catch (problem) {
-          setSettings(null);
-          throw problem;
-        }
-      } else setHealth(await api<Health>("health", "GET", undefined, ""));
+      setSettings(await api<Settings>("settings"));
     });
   }
 
-  function select(id: string | null) {
-    if (action.current || id === current && id !== null) return;
-    setCurrent(id);
-    setQuery("");
-    setError("");
-    setNotice("");
+  async function newConversation() {
+    const item = await api<Conversation>("conversations", "POST");
+    setCurrent({ ...item, messages: [] });
+    setConversations(previous => [item, ...previous]);
+    return item.id;
+  }
+
+  function select(id: string) {
+    void act("Loading conversation…", async () => {
+      setCurrent(await readConversation(id));
+      setQuery("");
+    });
+  }
+
+  function createConversation() {
+    void act("Creating conversation…", async () => {
+      await newConversation();
+      setQuery("");
+    });
+  }
+
+  function renameConversation(id: string, title: string) {
+    void act("Renaming conversation…", async () => {
+      const item = await api<Conversation>("conversations/" + id, "PATCH", { title });
+      setConversations(previous => previous.map(c => c.id === id ? item : c));
+      setCurrent(previous => previous?.id === id ? { ...previous, title: item.title } : previous);
+    });
+  }
+
+  function deleteConversation(id: string) {
+    void act("Deleting conversation…", async () => {
+      await api("conversations/" + id, "DELETE");
+      setConversations(previous => previous.filter(c => c.id !== id));
+      setReplies(previous => Object.fromEntries(Object.entries(previous).filter(([, reply]) => reply.conversation_id !== id)));
+      setCurrent(null);
+      setQuery("");
+      setTrace(null);
+      setNotice("Conversation deleted. Saved memories were kept.");
+    });
   }
 
   function send(message: string) {
     void act("Waiting for the local model…", async () => {
-      const reply = await api<ChatReply>("chat", "POST", { message, conversation_id: current, budget });
-      const id = reply.conversation_id;
-      setConversations(previous => [{
-        id, updated: new Date().toISOString(),
-        turns: [...(previous.find(c => c.id === id)?.turns ?? []), { message, reply }],
-      }, ...previous.filter(c => c.id !== id)]);
-      setCurrent(id);
-      setQuery(value => value.trim() === message ? "" : value);
+      const id = current?.id ?? await newConversation();
+      try {
+        const reply = await api<ChatReply>("chat", "POST", { message, conversation_id: id, budget });
+        setReplies(previous => ({ ...previous, [reply.message_id]: reply }));
+        setQuery(value => value.trim() === message ? "" : value);
+      } catch (problem) {
+        if (problem instanceof ApiError && problem.status === 503) await refreshConversation(id);
+        throw problem;
+      }
+      await refreshConversation(id);
     });
+  }
+
+  async function refreshConversation(id: string) {
+    const { messages, ...item } = await readConversation(id);
+    setCurrent({ ...item, messages });
+    setConversations(previous => [item, ...previous.filter(c => c.id !== id)]);
   }
 
   function inspect(reply: ChatReply) {
@@ -193,10 +290,7 @@ function App() {
 
   function clearTraces() {
     setTrace(null);
-    setConversations(previous => previous.map(conversation => ({
-      ...conversation,
-      turns: conversation.turns.map(turn => ({ ...turn, reply: { ...turn.reply, trace: null } })),
-    })));
+    setReplies(previous => Object.fromEntries(Object.entries(previous).map(([id, reply]) => [id, { ...reply, trace: null }])));
   }
 
   function saveMemory(item: Memory | null, values: MemoryInput, done: () => void) {
@@ -221,19 +315,9 @@ function App() {
     });
   }
 
-  function saveSettings(token: string, model: string, cap: number) {
+  function saveSettings(model: string, cap: number) {
     void act("Saving settings…", async () => {
-      ++workspaceRevision.current;
-      const saved = await api<Settings>("settings", "PUT", { model }, token);
-      if (token !== workspaceToken()) {
-        setConversations([]);
-        setCurrent(null);
-        setQuery("");
-        setTrace(null);
-        setMemories([]);
-        setRuns([]);
-      }
-      sessionStorage.setItem("workspace", token);
+      const saved = await api<Settings>("settings", "PUT", { model });
       localStorage.setItem("budget", String(cap));
       setBudget(cap);
       setSettings(saved);
@@ -271,7 +355,7 @@ function App() {
           {(Object.keys(pages) as Page[]).map(name => {
             const Icon = pages[name].icon;
             return <button className="nav-item" key={name} aria-current={page === name ? "page" : undefined}
-              aria-label={name} title={compact ? name : undefined} disabled={!!busy} onClick={() => navigate(name)}>
+              aria-label={name} title={compact ? name : undefined} disabled={!!busy || !authenticated} onClick={() => navigate(name)}>
               <Icon size={19} /><span>{name}</span>
             </button>;
           })}
@@ -301,6 +385,7 @@ function App() {
             title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
             {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
           </button>
+          {authenticated && <button className="quiet" disabled={!!busy} onClick={signOut}>Sign out</button>}
         </div>
       </header>
       <main id="main" tabIndex={-1} className="main">
@@ -309,20 +394,32 @@ function App() {
           {page === "Playground" && configuredModel && <span className="model-chip" title={configuredModel}><Server size={16} /><span>{configuredModel}</span></span>}
         </header>
         <Feedback error={error} notice={notice} busy={busy} />
-        {page === "Playground" && <Playground conversations={conversations} current={conversations.find(c => c.id === current)}
-          query={query} setQuery={setQuery} busy={!!busy} send={send} select={select} inspect={inspect} />}
-        {page === "Context Inspector" && <Inspector trace={trace} budget={budget} busy={!!busy}
+        {authChecked && !authenticated && <form className="panel settings" onSubmit={signIn}>
+          <div className="panel-bar"><h2>Sign in to your workspace</h2></div>
+          <div className="padded">
+            <label className="field">Workspace token
+              <input type="password" name="token" autoComplete="off" required maxLength={4096} />
+              <small>Use the token configured on the backend. The default startup script saves it in .local/workspace-token.</small>
+            </label>
+          </div>
+          <footer className="panel-bar"><button className="primary" disabled={!!busy}>Sign in</button></footer>
+        </form>}
+        {authenticated && page === "Playground" && <Playground conversations={conversations} current={current}
+          replies={replies} query={query} setQuery={setQuery} busy={!!busy}
+          send={send} select={select} create={createConversation} rename={renameConversation}
+          remove={deleteConversation} inspect={inspect} />}
+        {authenticated && page === "Context Inspector" && <Inspector trace={trace} budget={budget} busy={!!busy}
           retrieve={text => void act("Retrieving context…", async () => {
             setTrace(null);
             setTrace(await api<Trace>("context/retrieve", "POST", { query: text, budget }));
           })} />}
-        {page === "Memory Explorer" && <MemoryExplorer memories={memories} busy={!!busy} error={error}
+        {authenticated && page === "Memory Explorer" && <MemoryExplorer memories={memories} busy={!!busy} error={error}
           refresh={() => void act("Refreshing memories…", refresh)}
           read={(item, done) => void act("Loading revision history…", async () => {
             done(await api<Memory & { revisions: Revision[] }>("memories/" + item.id));
           })} save={saveMemory} remove={deleteMemory} />}
-        {page === "Benchmarks" && <Benchmarks runs={runs} busy={!!busy} problem={!!error} runSuite={runSuite} />}
-        {page === "Settings" && !busy.startsWith("Loading") && <SettingsForm model={configuredModel ?? ""}
+        {authenticated && page === "Benchmarks" && <Benchmarks runs={runs} busy={!!busy} problem={!!error} runSuite={runSuite} />}
+        {authenticated && page === "Settings" && !busy.startsWith("Loading") && <SettingsForm model={configuredModel ?? ""}
           budget={budget} busy={!!busy} save={saveSettings} />}
       </main>
     </div>
@@ -330,12 +427,12 @@ function App() {
 }
 
 function SettingsForm({ model, budget, busy, save }: {
-  model: string; budget: number; busy: boolean; save: (token: string, model: string, cap: number) => void;
+  model: string; budget: number; busy: boolean; save: (model: string, cap: number) => void;
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
-    save(String(fields.get("token")).trim(), String(fields.get("model")).trim(), Number(fields.get("budget")));
+    save(String(fields.get("model")).trim(), Number(fields.get("budget")));
   }
   return <form className="panel settings" onSubmit={submit}>
     <div className="panel-bar"><div className="panel-heading"><SettingsIcon size={18} /><h2>Workspace configuration</h2></div></div>
@@ -343,10 +440,6 @@ function SettingsForm({ model, budget, busy, save }: {
       <label className="field">Local Ollama model
         <input name="model" required maxLength={140} defaultValue={model} aria-describedby="model-help" />
         <small id="model-help">Use a model tag installed in Ollama.</small>
-      </label>
-      <label className="field">Workspace token
-        <input name="token" type="password" autoComplete="off" defaultValue={workspaceToken()} aria-describedby="token-help" />
-        <small id="token-help">Use the workspace token configured on the backend.</small>
       </label>
       <label className="field">Maximum memory tokens
         <input name="budget" type="number" min={0} max={4096} required defaultValue={budget} />

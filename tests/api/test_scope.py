@@ -17,7 +17,7 @@ def test_scoped_routes(tmp_path, monkeypatch):
     async def exercise():
         async with app.router.lifespan_context(app):
             async with httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://local/api/v1/"
+                transport=httpx.ASGITransport(app=app), base_url="http://localhost/api/v1/"
             ) as client:
                 assert (await client.get("memories")).status_code == 401
                 client.headers["authorization"] = "Bearer first"
@@ -69,7 +69,7 @@ def test_settings_and_partial_edit(tmp_path, monkeypatch):
     async def exercise():
         async with app.router.lifespan_context(app):
             async with httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://local/api/v1/"
+                transport=httpx.ASGITransport(app=app), base_url="http://localhost/api/v1/"
             ) as client:
                 client.headers["Authorization"] = "Bearer first"
                 assert (

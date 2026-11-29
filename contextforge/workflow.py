@@ -7,6 +7,7 @@ from langchain_ollama import ChatOllama
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import conversations
 from .budget import LIMIT, OUTPUT, pack
 from .memory import (
     Fact,
@@ -15,7 +16,6 @@ from .memory import (
     exact_content,
     normalized_content,
     now,
-    uid,
 )
 from .retrieval import retrieve
 
@@ -98,6 +98,7 @@ class State(TypedDict, total=False):
     prompt: list
     trace: dict
     answer: str
+    message_id: str
     usage: dict
     retry_index: bool
 
@@ -140,23 +141,10 @@ class Workflow:
         self.graph = graph.compile()
 
     def ingest(self, s):
-        conversation = s.get("conversation") or uid()
-        source = uid()
         with self.db.connect() as db:
-            if s.get("conversation"):
-                if not db.execute(
-                    "SELECT 1 FROM conversations WHERE workspace=? AND id=?",
-                    (s["workspace"], conversation),
-                ).fetchone():
-                    raise KeyError("Conversation unavailable")
-            else:
-                db.execute(
-                    "INSERT INTO conversations VALUES(?,?,?)",
-                    (conversation, s["workspace"], now()),
-                )
-            db.execute(
-                "INSERT INTO messages VALUES(?,?,?,?,?,?)",
-                (source, s["workspace"], conversation, "user", s["query"], now()),
+            conversation = s.get("conversation") or conversations.create(db, s["workspace"])
+            source = conversations.append(
+                db, s["workspace"], conversation, "user", s["query"]
             )
         return {"conversation": conversation, "source": source}
 
@@ -291,19 +279,11 @@ class Workflow:
 
     def finalize(self, s):
         with self.db.connect() as db:
-            db.execute(
-                "INSERT INTO messages VALUES(?,?,?,?,?,?)",
-                (
-                    uid(),
-                    s["workspace"],
-                    s["conversation"],
-                    "assistant",
-                    s["answer"],
-                    now(),
-                ),
+            message_id = conversations.append(
+                db, s["workspace"], s["conversation"], "assistant", s["answer"]
             )
             db.executemany(
                 "UPDATE memories SET frequency=frequency+1,last_retrieved=? WHERE workspace=? AND id=?",
                 [(now(), s["workspace"], key) for key in s["trace"]["selected"]],
             )
-        return {}
+        return {"message_id": message_id}

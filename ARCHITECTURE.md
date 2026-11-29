@@ -46,6 +46,11 @@ All routes under /api/v1. Resolve workspace server-side using local trusted iden
 | Method | Route | Behavior |
 |---|---|---|
 | POST | /chat | conversation_id, message, optional budget; returns answer, trace, metrics, conversation_id |
+| POST | /auth/login | Exchange a workspace token for a persistent browser session |
+| GET | /auth/session | Validate the current session or bearer credentials |
+| POST | /auth/logout | Revoke the current browser session and expire its cookie |
+| GET, POST | /conversations | List workspace conversations by recent activity, or create one |
+| GET, PATCH, DELETE | /conversations/{id} | Read the transcript, rename, or delete the conversation and its messages |
 | POST | /memories | Create explicit memory; validate and index |
 | GET | /memories | Scoped pagination/filtering |
 | PATCH | /memories/{id} | Update with revision provenance |
@@ -54,7 +59,9 @@ All routes under /api/v1. Resolve workspace server-side using local trusted iden
 | POST | /benchmarks/run | Start controlled benchmark; return run ID/status |
 | GET | /benchmarks/results | Retrieve scoped run results/status |
 | GET | /health | Readiness and storage/model status without secrets |
-Use consistent typed error responses, request size limits, timeouts and status codes. Add conversation listing/history endpoints if needed by UI; document actual OpenAPI contract. Prevent overlapping benchmark jobs from overwhelming CPU; no external job queue needed.
+Use consistent typed error responses, request size limits, timeouts and status codes. Prevent overlapping benchmark jobs from overwhelming CPU.
+
+Browser login, logout, and cookie-authenticated writes require an exact origin match and a custom CSRF header. The backend accepts loopback hosts and does not enable cross-origin credentialed access. Sessions store only SHA-256 digests of random 256-bit credentials, workspace IDs, and absolute expiry timestamps. CLI clients retain bearer authentication. The v2 migration adds sessions, conversation titles and activity timestamps without rebuilding existing tables. Transcript reads are paginated in insertion order, and `/chat` returns the persisted assistant `message_id` for correlating in-tab traces. Conversation deletion is transactional and serialized against chat. Live memory source references are nulled before message deletion, while revision snapshots can retain original message IDs.
 
 ## Frontend
 React/Vite + Tailwind, Recharts and Lucide React. Playground (chat, context trace); Memory Explorer (CRUD, revision/flag display); Context Inspector (rank scores, selected/rejected list, token budget); Benchmarks (strategy comparisons, actual metrics, configuration and failures); Settings (provider name/model, budgets, never display secret values). Include local-demo warnings and accessible loading/error states. Geometric hexagon connected-node logo as an original SVG asset. All example data visibly marked, never presented as measured results.

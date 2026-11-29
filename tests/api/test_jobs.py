@@ -21,7 +21,7 @@ def test_benchmark_isolation_and_concurrency(tmp_path, monkeypatch):
     async def exercise():
         async with app.router.lifespan_context(app):
             async with httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="http://local/api/v1/"
+                transport=httpx.ASGITransport(app=app), base_url="http://localhost/api/v1/"
             ) as client:
                 client.headers["Authorization"] = "Bearer alice"
                 run = await client.post("benchmarks/run", json={"suite": "heldout"})

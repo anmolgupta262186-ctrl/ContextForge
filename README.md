@@ -17,7 +17,14 @@ source scripts/env.sh
 npm --prefix frontend run dev
 ```
 
-Open the loopback address printed by Vite. In Settings enter the token from the ignored file `.local/workspace-token`. Treat this token as a secret. For separate trusted workspaces, set CONTEXTFORGE_TOKEN to distinct comma-separated tokens before startup. Keep one backend worker per storage directory. Set CONTEXTFORGE_MODEL to another locally installed Ollama chat model only after verifying context and structured-output support.
+Open the loopback address printed by Vite and sign in with the token from the ignored file `.local/workspace-token`. Treat this token as a secret. API scripts can continue sending `Authorization: Bearer <token>`. For separate trusted workspaces, set `CONTEXTFORGE_TOKEN` to distinct comma-separated tokens before startup. Keep one backend worker per storage directory. Set `CONTEXTFORGE_MODEL` to another locally installed Ollama chat model only after verifying context and structured-output support.
+
+## Sessions and conversation history
+
+- The browser keeps a host-only `HttpOnly`, `SameSite=Strict` cookie for seven days by default. SQLite stores only the session credential's hash and absolute expiry. The session survives browser and backend restarts with the same browser profile, host, and SQLite data. Use **Sign out** to revoke the current session. Removing a token from the server configuration and restarting revokes that workspace's sessions. The token still determines the workspace ID, so changing it selects a different workspace.
+- Both development servers bind to loopback. Use the dashboard and API on one origin through the Vite proxy, and use one hostname consistently. Optionally set `CONTEXTFORGE_ORIGIN` to pin the exact dashboard origin, including a non-default port. For HTTPS, serve the dashboard and proxy `/api` on the same HTTPS origin, set `CONTEXTFORGE_ORIGIN` to that origin, and have the proxy preserve the browser's `Origin` header while sending a loopback `Host` to the backend. This enables a `Secure`, `__Host-` cookie. Cookie-authenticated writes require the matching `Origin` and `X-ContextForge-CSRF: 1`. The demo assumes a trusted local machine and browser profile.
+- Playground restores the most recently active conversation and lists older conversations for reopening. Create, rename, or delete conversations from Playground. Titles come from the first user message unless renamed. SQLite upgrades existing conversations and messages in place. Retrieved context traces, reply warnings, and token metrics are available in the open tab.
+- Deleting a conversation removes its title and messages from the active database and detaches live source-message links on retained memories. Saved memories, their revisions, their searchable copies, and existing backups remain. Other conversations may contain the same facts. Delete independently saved memories through Memory Explorer.
 
 ## Provision on Linux x86_64
 

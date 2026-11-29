@@ -128,3 +128,18 @@ Redesigned the Vite dashboard with a dark theme, optional light mode, indigo and
 | `git diff --check` | Passed. |
 
 The initial smoke attempt found existing listeners on the usual development ports. The smoke runner now uses separate configurable ports, temporary storage and a separate Vite cache. Browser testing also caught a frontend module path intercepted by Vite's API proxy. Renaming the module resolved the blank page. The archive was loaded into disposable SQLite through the smoke harness and served by FastAPI. No benchmark was executed and no backend or dependency lock changed.
+
+## 2026-11-30 · Milestone 1A · Persistent authentication and conversation history
+
+The dashboard previously stored the workspace token in tab storage and kept a separate, tab-only transcript. It now exchanges the token for a host-only, HttpOnly, SameSite=Strict session cookie. Sessions expire after seven days by default. SQLite stores credential hashes, and logout or removal of the configured workspace token revokes access. Cookie writes require the exact browser origin and a custom CSRF header. Loopback HTTP remains the default. The HTTPS setting adds Secure and the __Host- cookie prefix. Bearer clients still resolve to their existing workspace. Actual Chrome testing caught Vite's default proxy Host rewrite, which was disabled so the backend can verify the browser origin.
+
+The v2 migration preserves existing workspaces, messages, memories, and settings. The Playground restores the most recently active conversation and supports creating, reopening, renaming, and deleting conversations. Titles derive from the first user message. Deletion removes the transcript and detaches live memory sources in one transaction. Memory content, index entries, revision snapshots, and existing backups are retained. Context traces and reply metrics remain in the open tab. HTTPS cookies and origin handling were tested at the API level. TLS termination was outside this milestone.
+
+| Command | Result |
+|---|---|
+| `HF_HUB_OFFLINE=1 python -m pytest -q` | 33 passed, 1 opt-in provider test skipped. Coverage includes digest storage, cookie flags, restart, expiry, login rotation, logout replay, token removal, CSRF, workspace isolation, v1 migration, transcript persistence after failed generation, and retained memory retrieval after conversation deletion. |
+| `HF_HUB_OFFLINE=1 python -m scripts.retrieval_check` | Real MiniLM passed the development-label, semantic paraphrase, and unrelated-query checks. |
+| `HF_HUB_OFFLINE=1 bash scripts/browser-check.sh --skip-benchmark` | Headless Chrome verified sign-in, settings, memory CRUD and revisions, context retrieval, live Ollama chat, transcript restoration after refresh and Chrome/backend process restarts, renaming, deletion, and logout after reload. |
+| `frontend/node_modules/.bin/tsc --project frontend/tsconfig.json --noEmit`, `npm --prefix frontend run build`, `git diff --check` | Type checking, the Vite production build, and the diff check passed. |
+
+Validation used disposable storage. No benchmark suite ran, and no dependency, retrieval algorithm, or infrastructure change was required.

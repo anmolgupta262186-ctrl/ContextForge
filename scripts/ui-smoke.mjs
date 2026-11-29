@@ -1,25 +1,32 @@
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { once } from "node:events";
+import { mkdtempSync, openSync, closeSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 const dir = mkdtempSync("/tmp/contextforge-chrome-");
 const dashboard = process.env.CONTEXTFORGE_SMOKE_UI + "/";
-const chrome = spawn(
-  "/usr/bin/google-chrome",
-  [
-    "--headless",
-    "--disable-background-networking",
-    "--no-proxy-server",
-    "--disable-sync",
-    "--no-first-run",
-    "--disable-extensions",
-    "--remote-debugging-port=0",
-    "--user-data-dir=" + dir,
-    dashboard,
-  ],
-  { stdio: "ignore" },
-);
 let socket;
-try {
+let chrome;
+let backend;
+let id = 0;
+const pending = new Map();
+let browserError;
+const send = (method, params = {}) =>
+  new Promise((r) => {
+    let key = ++id;
+    pending.set(key, (message) => {
+      pending.delete(key);
+      r(message);
+    });
+    socket.send(JSON.stringify({ id: key, method, params }));
+  });
+
+async function startChrome() {
+  rmSync(dir + "/DevToolsActivePort", { force: true });
+  chrome = spawn("/usr/bin/google-chrome", [
+    "--headless", "--disable-background-networking", "--no-proxy-server",
+    "--disable-sync", "--no-first-run", "--disable-extensions",
+    "--remote-debugging-port=0", "--user-data-dir=" + dir, dashboard,
+  ], { stdio: "ignore" });
   let port;
   for (let i = 0; i < 100 && !port; i++) {
     try {
@@ -40,9 +47,6 @@ try {
   if (!page) throw Error("Chrome did not open the dashboard");
   socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((r) => (socket.onopen = r));
-  let id = 0;
-  const pending = new Map();
-  let browserError;
   socket.onmessage = (e) => {
     let m = JSON.parse(e.data);
     if (m.id) pending.get(m.id)?.(m);
@@ -51,15 +55,39 @@ try {
       browserError = details.exception?.description || details.text;
     }
   };
-  const send = (method, params = {}) =>
-    new Promise((r) => {
-      let key = ++id;
-      pending.set(key, (message) => {
-        pending.delete(key);
-        r(message);
-      });
-      socket.send(JSON.stringify({ id: key, method, params }));
-    });
+  await send("Runtime.enable");
+}
+
+async function restartBackend() {
+  const pid = Number(process.env.CONTEXTFORGE_SMOKE_API_PID);
+  process.kill(pid, "SIGTERM");
+  let stopped = false;
+  for (let i = 0; i < 100 && !stopped; i++) {
+    try {
+      process.kill(pid, 0);
+      await wait(100);
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
+      stopped = true;
+    }
+  }
+  if (!stopped) throw Error("The original backend did not exit");
+  const url = new URL(process.env.CONTEXTFORGE_SMOKE_API);
+  const log = openSync(process.env.CONTEXTFORGE_DATA + "/backend.log", "a");
+  backend = spawn(".venv/bin/uvicorn", [
+    "backend.main:app", "--host", url.hostname, "--port", url.port, "--no-access-log",
+  ], { stdio: ["ignore", log, log] });
+  closeSync(log);
+  for (let i = 0; i < 100 && backend.exitCode === null; i++) {
+    const response = await fetch(url + "api/v1/health").catch(() => null);
+    if (response?.ok) return;
+    await wait(150);
+  }
+  throw Error("The backend did not restart");
+}
+
+try {
+  await startChrome();
   const js = async (expression) =>
     (await send("Runtime.evaluate", { expression, returnByValue: true })).result
       .result.value;
@@ -71,7 +99,8 @@ try {
       if (alert && !allowAlert) throw Error(alert);
       await wait(150);
     }
-    throw Error("Timed out: " + expr);
+    const alert = await js('document.querySelector("[role=alert]")?.textContent');
+    throw Error("Timed out: " + expr + (alert ? ` (${alert})` : ""));
   };
   const click = async (name) => {
     let expr =
@@ -89,7 +118,6 @@ try {
       `(()=>{const el=document.querySelector(${JSON.stringify(sel)});Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),"value").set.call(el,${JSON.stringify(v)});el.dispatchEvent(new Event("input",{bubbles:true}));})()`,
     );
   };
-  await send("Runtime.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await until('document.body?.innerText.includes("Playground")');
   await until('document.body.innerText.includes("Backend ready")');
@@ -100,15 +128,22 @@ try {
   await js('document.querySelector(\'button[aria-label="Switch to light mode"]\').click()');
   await until('document.documentElement.dataset.theme === "light" && localStorage.getItem("theme") === "light"');
   await js('document.querySelector(\'button[aria-label="Switch to dark mode"]\').click()');
-  await click("Settings");
-  await until('document.activeElement === document.querySelector("h1")');
   await until('Boolean(document.querySelector("input[type=password]"))');
   await input("input[type=password]", "invalid-browser-workspace-token");
-  await click("Save settings");
-  await until('document.querySelector("[role=alert]")?.textContent.includes("workspace token")', true);
+  await click("Sign in");
+  await until('Boolean(document.querySelector("[role=alert]"))', true);
+  const loginError = await js('document.querySelector("[role=alert]").textContent');
+  if (!loginError.includes("workspace token")) throw Error(loginError);
   if (await js('sessionStorage.getItem("workspace")')) throw Error("Invalid token was persisted");
   await input("input[type=password]", process.env.CONTEXTFORGE_TOKEN);
   await js('document.querySelector(".settings button").click()');
+  await until('document.body.innerText.includes("Sign out")');
+  if (await js('document.cookie.includes("contextforge_session") || sessionStorage.getItem("workspace")')) {
+    throw Error("A JavaScript-readable credential was found");
+  }
+  await click("Settings");
+  await until('document.activeElement === document.querySelector("h1")');
+  await click("Save settings");
   await until('document.body.innerText.includes("Settings saved.")');
   await click("Memory Explorer");
   await click("New memory");
@@ -185,8 +220,36 @@ with sqlite3.connect(Path(os.environ["CONTEXTFORGE_DATA"]) / "contextforge.sqlit
   await click("Playground");
   await click("New conversation");
   await until('document.querySelector(".chat-welcome")?.textContent.includes("Start a conversation")');
-  await js('document.querySelector(".history-list button").click()');
+  // Reopen the original chat after creating an empty one.
+  await until('document.querySelectorAll(".history-list button:not(:disabled)").length === 2');
+  await js('document.querySelectorAll(".history-list button")[1].click()');
   await until('Boolean(document.querySelector(".assistant-message .content-text")?.textContent.trim())');
+  const answer = await js('document.querySelector(".assistant-message .content-text").textContent');
+  await click("Rename");
+  await until('Boolean(document.querySelector("dialog[open] input"))');
+  await input('dialog input[name="title"]', "Persistent browser chat");
+  await click("Save title");
+  await until('document.querySelector(".history-list").innerText.includes("Persistent browser chat")');
+  await send("Page.reload");
+  await until('document.querySelector(".history-list")?.innerText.includes("Persistent browser chat") && document.body.innerText.includes("Sign out")');
+  const reopen = 'Array.from(document.querySelectorAll(".history-list button")).find(b => b.textContent.includes("Persistent browser chat"))';
+  await until(`Boolean(${reopen} && !${reopen}.disabled)`);
+  await js(reopen + ".click()");
+  await until(`document.querySelector(".assistant-message .content-text")?.textContent === ${JSON.stringify(answer)}`);
+
+  const exited = once(chrome, "exit", { signal: AbortSignal.timeout(10000) });
+  void send("Browser.close");
+  await exited;
+  socket.close();
+  await restartBackend();
+  await startChrome();
+  await until(`Boolean(${reopen} && !${reopen}.disabled) && document.body.innerText.includes("Sign out")`);
+  await js(reopen + ".click()");
+  await until(`document.querySelector(".assistant-message .content-text")?.textContent === ${JSON.stringify(answer)}`);
+  await click("Delete conversation");
+  await until('document.querySelector("dialog[open]")?.textContent.includes("Saved memories")');
+  await js('document.querySelector("dialog[open] button.danger").click()');
+  await until('!document.querySelector(".history-list").innerText.includes("Persistent browser chat") && !document.querySelector(".assistant-message")');
 
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await until('document.documentElement.scrollWidth === document.documentElement.clientWidth && getComputedStyle(document.querySelector(".sidebar")).display === "none"');
@@ -197,7 +260,7 @@ with sqlite3.connect(Path(os.environ["CONTEXTFORGE_DATA"]) / "contextforge.sqlit
   await until('!document.querySelector(".workspace").inert && document.activeElement.matches(".mobile-toggle")');
   await send("Emulation.clearDeviceMetricsOverride");
   if (browserError) throw Error(browserError);
-  console.log("Browser auth, theme, sidebar, mobile keyboard, memory CRUD, filters, revisions, retrieval, live chat and history passed");
+  console.log("Browser auth, settings, memory CRUD, retrieval and live Ollama passed. Session and transcript survived refresh and Chrome/backend restarts. Rename and delete passed.");
   if (!process.argv.includes("--skip-benchmark")) {
     await click("Benchmarks");
     await click("Run heldout");
@@ -221,7 +284,13 @@ with sqlite3.connect(Path(os.environ["CONTEXTFORGE_DATA"]) / "contextforge.sqlit
     await until('Boolean(document.querySelector(".recharts-wrapper"))');
     console.log("Browser persisted benchmark and chart passed");
   }
+  await click("Sign out");
+  await until('Boolean(document.querySelector("input[type=password]"))');
+  await send("Page.reload");
+  await until('Boolean(document.querySelector("input[type=password]")) && !document.querySelector(".history-list")');
+  console.log("Browser logout persisted after reload");
 } finally {
   socket?.close();
-  chrome.kill();
+  chrome?.kill();
+  backend?.kill();
 }

@@ -10,6 +10,6 @@ if [[ -z "${CONTEXTFORGE_TOKEN:-}" ]]; then
     fi
     export CONTEXTFORGE_TOKEN
     CONTEXTFORGE_TOKEN=$(cat .local/workspace-token)
-    echo "Use the token in .local/workspace-token in dashboard Settings."
+    echo "Use the token in .local/workspace-token to sign in to the dashboard."
 fi
 exec .venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log

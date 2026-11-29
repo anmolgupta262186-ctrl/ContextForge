@@ -1,21 +1,21 @@
 import httpx
-import hashlib
 import json
 import os
-import secrets
 from contextlib import asynccontextmanager
 from threading import Lock
 from time import monotonic
 from typing import Literal
 
-from fastapi import Depends, Header, HTTPException, Query
+from fastapi import Depends, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from backend.auth import LOCAL_HOSTS, Sessions, router as auth_router, scope
 from backend.foundation import application
 from backend.limits import BodyLimit
+from contextforge import conversations
 from contextforge.budget import pack
 from contextforge.index import Index
 from contextforge.memory import Fact, create, delete, edit, one
@@ -28,22 +28,19 @@ from contextforge.workflow import Workflow
 async def lifespan(app):
     directory = os.getenv("CONTEXTFORGE_DATA", "data")
     database = Database(directory)
+    app.state.sessions = Sessions(database)
     index = Index(directory, database)
     app.state.db, app.state.index = database, index
     app.state.model = os.getenv("CONTEXTFORGE_MODEL", "llama3.2:3b")
     app.state.workflow = Workflow(database, index, app.state.model)
     app.state.jobs = Lock()
-    app.state.tokens = {}
-    for token in os.getenv("CONTEXTFORGE_TOKEN", "").split(","):
-        if token.strip():
-            workspace = hashlib.sha256(token.encode()).hexdigest()
-            app.state.tokens[token] = workspace
-            with database.connect() as db:
-                db.execute("INSERT OR IGNORE INTO workspaces VALUES(?)", (workspace,))
-                db.execute(
-                    "UPDATE benchmark_runs SET status='interrupted' WHERE workspace=? AND status='running'",
-                    (workspace,),
-                )
+    with database.connect() as db:
+        for workspace in app.state.sessions.workspaces:
+            db.execute("INSERT OR IGNORE INTO workspaces VALUES(?)", (workspace,))
+            db.execute(
+                "UPDATE benchmark_runs SET status='interrupted' WHERE workspace=? AND status='running'",
+                (workspace,),
+            )
     try:
         index.reconcile()
         yield
@@ -52,9 +49,10 @@ async def lifespan(app):
 
 
 app = application(lifespan)
+app.include_router(auth_router)
 app.add_middleware(
     TrustedHostMiddleware,
-    allowed_hosts=["localhost", "127.0.0.1", "local", "testserver"],
+    allowed_hosts=LOCAL_HOSTS,
 )
 app.add_middleware(BodyLimit)
 ROOT = "/api/v1"
@@ -75,13 +73,6 @@ async def oversized(request, exc):
     return JSONResponse(
         {"detail": "Invalid input or context capacity exceeded"}, status_code=422
     )
-
-
-def scope(authorization: str = Header(default="")):
-    for token, workspace in app.state.tokens.items():
-        if secrets.compare_digest(authorization.encode(), ("Bearer " + token).encode()):
-            return workspace
-    raise HTTPException(401, "Enter your local workspace token in Settings")
 
 
 class ModelChoice(BaseModel):
@@ -127,6 +118,66 @@ class Chat(BaseModel):
     message: str = Field(min_length=1, max_length=5000)
     conversation_id: str | None = Field(default=None, max_length=64)
     budget: int = Field(default=2048, ge=0, le=4096)
+
+
+class ConversationTitle(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=conversations.TITLE_LIMIT)
+
+
+@app.get(ROOT + "/conversations")
+def list_conversations(
+    w=Depends(scope), offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100),
+):
+    with app.state.db.connect() as db:
+        return [
+            conversations.summary(row) for row in db.execute(
+                conversations.SUMMARY + " ORDER BY updated DESC,id LIMIT ? OFFSET ?",
+                (w, limit, offset),
+            )
+        ]
+
+
+@app.post(ROOT + "/conversations", status_code=201)
+def create_conversation(w=Depends(scope)):
+    with app.state.db.connect() as db:
+        key = conversations.create(db, w)
+        return conversations.one(db, w, key)
+
+
+@app.get(ROOT + "/conversations/{conversation}")
+def read_conversation(
+    conversation: str, w=Depends(scope), offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=100),
+):
+    with app.state.db.connect() as db:
+        db.execute("BEGIN")
+        result = conversations.one(db, w, conversation)
+        result["messages"] = [
+            dict(row) for row in db.execute(
+                """SELECT id,role,content,created FROM messages WHERE workspace=? AND conversation=?
+                   ORDER BY rowid LIMIT ? OFFSET ?""",
+                (w, conversation, limit, offset),
+            )
+        ]
+        return result
+
+
+@app.patch(ROOT + "/conversations/{conversation}")
+def rename_conversation(conversation: str, body: ConversationTitle, w=Depends(scope)):
+    with app.state.db.connect() as db:
+        db.execute(
+            "UPDATE conversations SET title=? WHERE workspace=? AND id=?",
+            (conversations.title_for(body.title), w, conversation),
+        )
+        return conversations.one(db, w, conversation)
+
+
+@app.delete(ROOT + "/conversations/{conversation}")
+def delete_conversation(conversation: str, w=Depends(scope)):
+    with app.state.index.lock, app.state.db.connect() as db:
+        conversations.delete(db, w, conversation)
+    return {"deleted": True}
 
 
 @app.post(ROOT + "/memories", status_code=201)
@@ -262,6 +313,7 @@ def chat(body: Chat, w=Depends(scope)):
         "metrics": dict(state["usage"], elapsed_seconds=monotonic() - started),
         "warnings": state["warnings"],
         "conversation_id": state["conversation"],
+        "message_id": state["message_id"],
     }
 
 

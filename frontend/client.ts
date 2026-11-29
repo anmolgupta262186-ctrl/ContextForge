@@ -41,6 +41,7 @@ export type Trace = {
 };
 export type ChatReply = {
   conversation_id: string;
+  message_id: string;
   answer: string;
   trace: Trace | null;
   warnings: string[];
@@ -69,25 +70,54 @@ export type Run = {
 export type Health = { storage: string; provider: string; configured_model: string };
 export type Settings = { model: string; provider: string };
 
-export function workspaceToken() {
-  return sessionStorage.getItem("workspace") || "";
+export type Conversation = { id: string; title: string; created: string; updated: string };
+export type Message = { id: string; role: "user" | "assistant"; content: string; created: string };
+export type ConversationDetail = Conversation & { messages: Message[] };
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
 }
 
-export async function api<T>(path: string, method = "GET", data?: unknown, token = workspaceToken()): Promise<T> {
+export async function api<T>(path: string, method = "GET", data?: unknown): Promise<T> {
   const response = await fetch("/api/v1/" + path, {
     method,
+    credentials: "same-origin",
+    cache: "no-store",
     headers: {
-      Authorization: "Bearer " + token,
-      "Content-Type": "application/json",
+      ...(data !== undefined && { "Content-Type": "application/json" }),
+      ...(method !== "GET" && { "X-ContextForge-CSRF": "1" }),
     },
     body: data === undefined ? undefined : JSON.stringify(data),
   });
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(typeof body?.detail === "string" ? body.detail : `Request failed (${response.status}).`);
+    throw new ApiError(response.status, typeof body?.detail === "string" ? body.detail : `Request failed (${response.status}).`);
   }
   if (body === null) throw new Error("The backend returned an invalid response.");
   return body;
+}
+
+export async function listConversations() {
+  const conversations: Conversation[] = [];
+  const limit = 100;
+  for (let offset = 0; ; offset += limit) {
+    const page = await api<Conversation[]>(`conversations?limit=${limit}&offset=${offset}`);
+    conversations.push(...page);
+    if (page.length < limit) return conversations;
+  }
+}
+
+export async function readConversation(id: string) {
+  const path = "conversations/" + encodeURIComponent(id);
+  const result = await api<ConversationDetail>(path);
+  const limit = 100;
+  for (let offset = limit; result.messages.length === offset; offset += limit) {
+    const page = await api<ConversationDetail>(`${path}?limit=${limit}&offset=${offset}`);
+    result.messages.push(...page.messages);
+  }
+  return result;
 }
 
 export async function listMemories() {

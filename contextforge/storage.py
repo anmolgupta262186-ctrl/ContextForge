@@ -11,11 +11,14 @@ class Database:
         with self.connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version > 1:
+            if version > 2:
                 raise RuntimeError("Database requires a newer ContextForge version")
             if version == 0:
                 schema = Path(__file__).with_name("schema.sql").read_text()
                 db.executescript("BEGIN IMMEDIATE;\n" + schema + "\nCOMMIT;")
+            if version < 2:
+                migration = Path(__file__).with_name("schema_v2.sql").read_text()
+                db.executescript("BEGIN IMMEDIATE;\n" + migration + "\nCOMMIT;")
 
     @contextmanager
     def connect(self):

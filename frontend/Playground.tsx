@@ -1,30 +1,32 @@
-import { useEffect, useRef, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CircleHelp, History, Layers, MessageSquare, Plus, ScanSearch, Send, UserRound, Workflow } from "lucide-react";
-import type { ChatReply } from "./client";
+import type { ChatReply, Conversation, ConversationDetail } from "./client";
 import { Budget } from "./Inspector";
 import { dateLabel, Logo, number, Stat } from "./ui";
-
-export type Turn = { message: string; reply: ChatReply };
-export type Conversation = { id: string; updated: string; turns: Turn[] };
 
 const starters = [
   { icon: Workflow, label: "Understand context packing", query: "How does context packing help an LLM work within a token budget?" },
   { icon: CircleHelp, label: "Ask what’s remembered", query: "What preferences have I shared with you?" },
 ];
 
-export default function Playground({ conversations, current, query, setQuery, busy, send, select, inspect }: {
-  conversations: Conversation[]; current?: Conversation; query: string; setQuery: (query: string) => void;
-  busy: boolean; send: (message: string) => void; select: (id: string | null) => void;
+export default function Playground({ conversations, current, replies, query, setQuery, busy, send, select, create, rename, remove, inspect }: {
+  conversations: Conversation[]; current: ConversationDetail | null; replies: Record<string, ChatReply>;
+  query: string; setQuery: (query: string) => void;
+  busy: boolean; send: (message: string) => void; select: (id: string) => void;
+  create: () => void; rename: (id: string, title: string) => void; remove: (id: string) => void;
   inspect: (reply: ChatReply) => void;
 }) {
   const composer = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
-  const turns = current?.turns ?? [];
-  const reply = turns.at(-1)?.reply;
+  const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
+  const messages = current?.messages ?? [];
+  const lastMessage = messages.at(-1);
+  const lastAssistant = lastMessage?.role === "assistant" ? lastMessage : undefined;
+  const reply = lastAssistant && replies[lastAssistant.id];
   const generation = reply?.metrics.generation;
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [current]);
+  }, [current?.messages]);
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!busy && query.trim()) send(query.trim());
@@ -34,26 +36,24 @@ export default function Playground({ conversations, current, query, setQuery, bu
     <section className="panel chat" aria-label="Chat playground">
       <div className="panel-bar">
         <div className="panel-heading"><MessageSquare size={17} /><h2>Conversation</h2></div>
-        <button className="quiet" disabled={busy} onClick={() => { select(null); composer.current?.focus(); }}>
+        <button className="quiet" disabled={busy} onClick={() => { create(); composer.current?.focus(); }}>
           <Plus size={17} />New conversation
         </button>
       </div>
-      {turns.length ? <div className="chat-log" ref={log} role="log" aria-label="Conversation messages">
-        {turns.map(({ message, reply: turnReply }, i) => <div className="turn" key={i}>
-          <article className="message">
-            <span className="avatar user-avatar"><UserRound size={16} /></span>
-            <div><strong>You</strong><p className="content-text">{message}</p></div>
-          </article>
-          <article className="message assistant-message">
-            <span className="avatar"><Logo size={17} /></span>
-            <div><strong>Assistant</strong><p className="content-text">{turnReply.answer}</p>
-              {turnReply.warnings.length > 0 && <p className="warning-text">{turnReply.warnings.join(" ")}</p>}
-              <button className="quiet" disabled={busy || !turnReply.trace} onClick={() => inspect(turnReply)}>
+      {messages.length ? <div className="chat-log" ref={log} role="log" aria-label="Conversation messages">
+        {messages.map(message => {
+          const isUser = message.role === "user";
+          const turnReply = replies[message.id];
+          return <article key={message.id} className={isUser ? "message" : "message assistant-message"}>
+            <span className={isUser ? "avatar user-avatar" : "avatar"}>{isUser ? <UserRound size={16} /> : <Logo size={17} />}</span>
+            <div><strong>{isUser ? "You" : "Assistant"}</strong><p className="content-text">{message.content}</p>
+              {turnReply?.warnings.length > 0 && <p className="warning-text">{turnReply.warnings.join(" ")}</p>}
+              {turnReply?.trace && <button className="quiet" disabled={busy} onClick={() => inspect(turnReply)}>
                 <Layers size={15} />Inspect reply context
-              </button>
+              </button>}
             </div>
-          </article>
-        </div>)}
+          </article>;
+        })}
       </div> : <div className="chat-welcome">
         <div className="emblem" aria-hidden="true"><span><Logo size={39} /></span></div>
         <h2>Start a conversation</h2>
@@ -96,7 +96,8 @@ export default function Playground({ conversations, current, query, setQuery, bu
         </div> : <div className="padded context-empty">
           <span className="empty-icon"><Layers size={20} /></span>
           <h3>No context to inspect</h3>
-          <p>Token usage and retrieved memories will appear after a reply.</p>
+          <p>{lastAssistant ? "Context traces and token usage are available for new replies in this tab." :
+            "Token usage and retrieved memories will appear after a reply."}</p>
         </div>}
       </section>
       <section className="panel side-panel" aria-label="Conversation history">
@@ -105,11 +106,35 @@ export default function Playground({ conversations, current, query, setQuery, bu
           {conversations.length ? conversations.map(conversation => <button key={conversation.id} disabled={busy}
             aria-pressed={current?.id === conversation.id} onClick={() => select(conversation.id)}>
             <MessageSquare size={16} />
-            <span className="min-w-0"><strong>{conversation.turns[0].message}</strong><small>{dateLabel(conversation.updated)}</small></span>
+            <span className="min-w-0"><strong>{conversation.title}</strong><small>{dateLabel(conversation.updated)}</small></span>
           </button>) : <p className="muted">No conversations yet.</p>}
         </div>
-        <p className="session-note">History for this open tab</p>
+        {current && <footer className="panel-bar">
+          <button className="quiet" disabled={busy} onClick={() => setDialog("rename")}>Rename</button>
+          <button className="quiet" disabled={busy} onClick={() => setDialog("delete")}>Delete conversation</button>
+        </footer>}
       </section>
     </div>
+    {current && dialog && <dialog ref={node => { if (node && !node.open) node.showModal(); }}
+      aria-labelledby="conversation-action" onClose={() => setDialog(null)}>
+      <form className="padded stack" onSubmit={event => {
+        event.preventDefault();
+        if (dialog === "rename") {
+          const title = String(new FormData(event.currentTarget).get("title")).trim();
+          if (!title) return;
+          rename(current.id, title);
+        } else remove(current.id);
+        setDialog(null);
+      }}>
+        <h2 id="conversation-action">{dialog === "rename" ? "Rename conversation" : "Delete conversation"}</h2>
+        {dialog === "rename" ? <label className="field">Title
+          <input name="title" required maxLength={80} defaultValue={current.title} />
+        </label> : <p>Delete “{current.title}” and its messages? Saved memories and existing backups are retained.</p>}
+        <footer className="dialog-actions">
+          <button type="button" autoFocus={dialog === "delete"} onClick={() => setDialog(null)}>Cancel</button>
+          <button className={dialog === "rename" ? "primary" : "danger"}>{dialog === "rename" ? "Save title" : "Delete conversation"}</button>
+        </footer>
+      </form>
+    </dialog>}
   </div>;
 }
