@@ -1,0 +1,77 @@
+# ContextForge — Architecture
+
+## Component design
+React + Tailwind CSS + Vite (Recharts, Lucide React; Axios or native fetch behind a typed API client) -> FastAPI/Pydantic -> application services -> LangGraph bounded workflow -> memory service, retrieval/ranking, budget optimizer, LangChain provider adapter. SQLite is authoritative; Qdrant Local stores persistent vectors. Benchmark runner uses same core services but isolated test workspaces. No Streamlit. One backend process accesses Qdrant Local storage; UI only communicates over HTTP.
+
+```mermaid
+flowchart TD
+ UI[React dashboard] --> API[FastAPI]
+ API --> W[LangGraph workflow]
+ W --> M[Memory service]
+ W --> R[Hybrid retrieval and ranker]
+ W --> B[Token budget optimizer]
+ W --> L[LangChain model adapter]
+ M --> SQL[(SQLite)]
+ M --> Q[(Qdrant Local)]
+ R --> SQL
+ R --> Q
+ E[Benchmark runner] --> W
+ E --> SQL
+```
+
+## Stack and compatibility gate
+Prefer Python 3.12 project-local environment without changing Python 3.14.4. Use compatible stable versions of FastAPI, Pydantic, LangChain core/provider integration, LangGraph, sentence-transformers, CPU PyTorch, qdrant-client, rank-bm25, provider tokenizer, pytest and HTTP test tooling. Select one available real LLM provider after confirming user credentials or local model availability; Ollama optional, not a required second provider. Verify runtime and package compatibility before installation; do not assume Python 3.12, Node or Docker are installed. Record and lock tested Python and npm dependencies. Do not assume ChatGPT Plus covers API charges. Choose lightweight dependencies and CPU model inference.
+
+## Storage model
+Use UUIDs, UTC timestamps, foreign keys, migrations, parameterized SQL and transactions. Proposed logical tables (refine details in planning without changing requirements):
+- workspaces/users: id, created_at, local identity metadata.
+- conversations: id, workspace_id, created_at, title.
+- messages: id, workspace_id, conversation_id, role, content, created_at.
+- memories: id, workspace_id, type, subject, attribute, normalized_content, content, importance, status (active/superseded/review), source_message_id, created_at, updated_at, last_retrieved_at, retrieval_count, version.
+- memory_revisions: id, workspace_id, memory_id, prior/new value or snapshot, reason, source_message_id, created_at.
+- index_jobs: id, workspace_id, memory_id, operation, version, status, retry count, last_error (sanitized). No duplicate raw content necessary.
+- benchmark_runs/results: run id, workspace or test scope, dataset hash, seed, config, strategy, metrics, status, timestamps.
+Qdrant collection: 384-dimensional MiniLM vectors, cosine distance; payload workspace_id, memory_id, version, active status. Scope filter at vector query, verify against authoritative SQLite active state/version; BM25 only active scoped records. Commit SQLite changes with pending index job, then idempotently reconcile Qdrant; rebuild index from SQLite if needed. Exclude stale vectors from selection, report index lag. Deleting a memory removes index and revision content; explain source-message retention and distinguish deletion from supersession. Avoid exposing content of other workspaces in errors or traces.
+
+## AI workflows
+Memory ingestion: persist validated user message -> extract structured facts/preferences with provenance -> validate -> exact and semantic duplicate candidate check -> conditional LangGraph branch (new/update/duplicate/ambiguous) -> commit active record + index job -> embedding/index reconciliation. Bound model calls and retries, no external tool actions. Use extracted importance constrained to [0,1]; explain rules and defaults. Do not store injected text as executable instructions.
+Chat: resolve trusted workspace -> ingest current user message -> query classification (simple deterministic rules initially) -> retrieve relevant prior memory (exclude current-message duplicates) -> rank -> select under budget -> construct prompt with delimited untrusted memory evidence and current query -> LangChain adapter generates response -> persist answer/metrics. If extraction fails, permit explicitly reported degraded chat if safe; never invent a memory. Context-only API performs no generation or hidden memory writes. Update retrieval counts only for actual selections; evaluation isolates/reset state.
+
+## Retrieval and optimization algorithms
+Retrieve top candidate lists (initial top 30 each, configurable). RRF score = sum over rank lists of 1/(k + rank), with k=60 initial. Normalize relevance using a documented method; apply calibrated relevance threshold independent of auxiliary factors so unrelated high-importance memory cannot dominate. Score S = 0.50 R + 0.25 I + 0.15 T + 0.10 F; R normalized relevance, I importance, T recency decay, F capped/log-normalized retrieval frequency. Starting weights only; tune on development set, never held-out tests. Handle stable preferences with lower recency penalty as documented. Deterministic tie breaks and component traces. Duplicate filtering and conflict flags before packing.
+Budget classes initially 256/512/2048/4096 memory tokens for simple/normal/complex/broad queries, clamped to user/provider limits. Reserve system/query/recent turns/output and formatting tokens. Greedy score or score-per-token selection with explicit deterministic ordering; skip redundant or oversized memories, optionally select shorter factual variants only if provenance retained. No unverified LLM compression in MVP. Validate final prompt token count; re-pack if overhead exceeds budget. Label approximate counters and use conservative safety margin. Trace reasons: irrelevant, superseded, duplicate, budget, selected. Explain tradeoff between recall and cost.
+
+## API contract
+All routes under /api/v1. Resolve workspace server-side using local trusted identity/token; do not trust arbitrary client-supplied workspace IDs as authorization. Local demo bind loopback by default, restricted development CORS, no public deployment.
+| Method | Route | Behavior |
+|---|---|---|
+| POST | /chat | conversation_id, message, optional budget; returns answer, trace, metrics, conversation_id |
+| POST | /memories | Create explicit memory; validate and index |
+| GET | /memories | Scoped pagination/filtering |
+| PATCH | /memories/{id} | Update with revision provenance |
+| DELETE | /memories/{id} | Remove scoped memory and index/revisions |
+| POST | /context/retrieve | Query + budget; return candidates, selection trace and token accounting |
+| POST | /benchmarks/run | Start controlled benchmark; return run ID/status |
+| GET | /benchmarks/results | Retrieve scoped run results/status |
+| GET | /health | Readiness and storage/model status without secrets |
+Use consistent typed error responses, request size limits, timeouts and status codes. Add conversation listing/history endpoints if needed by UI; document actual OpenAPI contract. Prevent overlapping benchmark jobs from overwhelming CPU; no external job queue needed.
+
+## Frontend
+React/Vite + Tailwind, Recharts and Lucide React. Playground (chat, context trace); Memory Explorer (CRUD, revision/flag display); Context Inspector (rank scores, selected/rejected list, token budget); Benchmarks (strategy comparisons, actual metrics, configuration and failures); Settings (provider name/model, budgets, never display secret values). Include local-demo warnings and accessible loading/error states. Geometric hexagon connected-node logo as an original SVG asset. All example data visibly marked, never presented as measured results.
+
+## Evaluation and deployment
+Five baselines/strategies per SPEC; fixed labeled held-out set and separate tuning split, same generation config, clear eligibility for full history. Report recall@K, precision@K, budget recall, answer accuracy/faithfulness, token counts, latency percentiles, estimated cost, conflicts and 10k stress test. Use deterministic fixtures plus actual provider-backed subset if credentials available; state limitations. Record overhead and model warm/cold distinction. Isolate workspaces/counters per strategy. Compare standard hybrid to custom ranker under equal budget for attribution. Package backend and static frontend or separate containers; persist storage via volumes, non-root where possible, loopback binding, env templates and no secrets baked into images. No cloud deploy without approval.
+
+## Proposed directory layout
+```
+contextforge/
+  memory/ retrieval/ optimization/ embeddings/ storage/ llm/ workflows/ evaluation/
+backend/                 # API and services
+frontend/                # React/Vite/Tailwind
+benchmarks/              # fixtures and reproducible runner
+tests/                   # unit and integration
+docs/ assets/ data/      # docs, logo, ignored runtime data
+AGENTS.md SPEC.md ARCHITECTURE.md PLANS.md PROGRESS.md
+pyproject.toml .env.example .gitignore README.md
+```
+Future scalability: PostgreSQL, Qdrant server, asynchronous processing and authenticated multi-tenancy; optional Redis/Neo4j only with demonstrated requirements.
