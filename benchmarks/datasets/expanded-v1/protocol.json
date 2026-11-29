@@ -1,0 +1,21 @@
+{
+  "version": "expanded-v1",
+  "seed": 73,
+  "clock": "2026-10-01T00:00:00+00:00",
+  "live_cases": [
+    "preference-04",
+    "compound-05",
+    "temporal-03",
+    "contradictory-05",
+    "distractor-04",
+    "long_history-03",
+    "no_evidence-06",
+    "injection-03"
+  ],
+  "background_topics": [
+    "almanac", "envelope", "gravel", "cushion", "ladle", "paperweight",
+    "turnstile", "sidewalk", "twine", "teaspoon", "grating", "bookend",
+    "trolley", "parcel", "fence", "paving", "sapling", "thimble",
+    "lampshade", "stapler", "caliper", "valve", "doorknob", "basket"
+  ]
+}

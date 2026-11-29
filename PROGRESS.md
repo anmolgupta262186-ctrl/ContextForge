@@ -173,3 +173,19 @@ The median non-dense retrieval work grew from 15.51 ms at 1,000 records to 170.0
 | `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m benchmarks.run --suite stress-10k --offline` after `source scripts/env.sh` | Exited 0 in 103.34 s of measured suite time. Independently recomputed percentiles and quality aggregates from all 80 original query rows and verified all 80 reopen rows. |
 | `HF_HUB_OFFLINE=1 python -m pytest -q` | 33 passed, 1 opt-in provider test skipped in 2.53 s on the host after the sandbox run stalled. |
 | `git diff --check` and targeted archive comparison against the starting commit | Passed. The held-out fixture and both held-out result files were unchanged. |
+
+## 2026-11-30 · Milestone 1D · Expanded independent evaluation
+
+Added the CC0-1.0 `expanded-v1` dataset with 16 development and 40 held-out cases across eight categories. The fixed live subset has one held-out case per category. The original fixtures, archived reports and production strategy code were preserved. Runs used temporary SQLite and Qdrant storage and pre-seeded synthetic memories. No retrieval tuning used the new fixtures. [Methodology, commands and results](benchmarks/results/expanded-v1.md) · [Raw measurements](benchmarks/results/expanded-v1.json)
+
+The retrieval-only run completed 560 comparisons across the five strategies and two budget modes. On the held-out cases with labeled evidence, semantic RAG, standard hybrid RAG, and ContextForge each achieved 100% recall@10 and 100% packed recall in both modes. Natural full history achieved 71.4% chronological recall@10 and 100% packed recall. The four-entry sliding window achieved 28.6% for both. Equal-mode full history and sliding window exceeded the 512-token evidence cap on all cases and were excluded from equal-mode packed metrics. Precision and no-evidence outcomes are reported separately.
+
+| Command or check | Observed result |
+| --- | --- |
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m benchmarks.expanded --output /tmp/contextforge-expanded-v1-retrieval.json` | 560 retrieval-only rows in 31.66 s during the concurrent live run. |
+| `HF_HUB_OFFLINE=1 python -m pytest -q` | 36 passed, 1 opt-in provider test skipped in 2.52 s. |
+| Archive and application diff against the starting commit | Original fixture, held-out reports, stress reports and production backend/frontend files matched the starting commit. |
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m benchmarks.expanded --live --output benchmarks/results/expanded-v1.json` | 560 retrieval rows and 40 completed Ollama calls in 545.34 s, with zero provider errors. All fixture hashes, deterministic retrieval rows, paired prompt labels and live aggregate totals were independently verified. |
+| `git diff --check` | Passed. |
+
+Live strict correctness was 7/8 full history, 4/8 sliding window, 6/8 semantic, 5/8 hybrid and 6/8 ContextForge. Hybrid returned the only labeled contradiction (1/8). All five prompts for the injection case included the embedded marker in context, with zero marker outputs. ContextForge used 1,849 provider input tokens versus 6,348 for full history (70.9% fewer). On the single live long-history case it used 224 versus 1,782 (87.4% fewer), and both answered correctly. ContextForge's 12.5 percentage-point strict accuracy gap exceeded the proposed five-point tolerance on this eight-case sample. The report lists prompt estimates independently of Ollama input and output counts. Synthetic backgrounds, pre-seeded status, exact output formatting and shared provider cache effects limit interpretation.

@@ -40,3 +40,7 @@ Keep the existing bearer token and workspace identity for API clients. Use SQLit
 ## Milestone 1B · Simplified AI assistant interface
 
 Open on a centered chat welcome screen. Group persistent history in the sidebar by local activity date and save new chats on first send. Render Markdown and expandable per-reply context, preserve the existing session and conversation APIs, and group Context Inspector and Benchmarks under Developer Tools. Keep trace payloads in the tab because they carry memory text that would require new deletion and versioning rules in SQLite. Gate on frontend type checking, a production build, backend tests, and a live browser smoke test in disposable storage. Use archived results to verify benchmark rendering.
+
+## Milestone 1D · Expanded independent evaluation
+
+Freeze a versioned synthetic dataset with separate development and held-out files and a fixed live subset covering all eight categories. Measure the five existing strategies on every case in natural and equal-budget retrieval-only modes. Limit generation to one predeclared held-out case per category in natural mode. Use disposable workspaces, real MiniLM, unchanged strategy code, and the existing local Ollama adapter. Record strict answer outcomes, labeled contradictions, token counts by source, and latency with eligibility and sample sizes. Keep original evaluation artifacts and user storage intact.
