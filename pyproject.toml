@@ -1,0 +1,22 @@
+[project]
+name = "contextforge"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+ "fastapi>=0.115,<1", "pydantic>=2.9,<3", "uvicorn>=0.34,<1",
+ "langchain-core>=1,<2", "langchain-ollama>=1,<2", "langgraph>=1,<2",
+ "sentence-transformers>=5,<7", "qdrant-client>=1.15,<2", "rank-bm25==0.2.2",
+ "torch>=2.8", "httpx==0.28.1",
+]
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+[[tool.uv.index]]
+name = "torch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+[tool.uv.sources]
+torch = { index = "torch-cpu" }
+[tool.pytest.ini_options]
+pythonpath = ["."]

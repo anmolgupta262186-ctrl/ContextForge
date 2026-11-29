@@ -1,0 +1,323 @@
+import httpx
+import hashlib
+import json
+import os
+import secrets
+from contextlib import asynccontextmanager
+from threading import Lock
+from time import monotonic
+from typing import Literal
+
+from fastapi import Depends, Header, HTTPException, Query
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from backend.foundation import application
+from backend.limits import BodyLimit
+from contextforge.budget import pack
+from contextforge.index import Index
+from contextforge.memory import Fact, create, delete, edit, one
+from contextforge.retrieval import retrieve
+from contextforge.storage import Database
+from contextforge.workflow import Workflow
+
+
+@asynccontextmanager
+async def lifespan(app):
+    directory = os.getenv("CONTEXTFORGE_DATA", "data")
+    database = Database(directory)
+    index = Index(directory, database)
+    app.state.db, app.state.index = database, index
+    app.state.model = os.getenv("CONTEXTFORGE_MODEL", "llama3.2:3b")
+    app.state.workflow = Workflow(database, index, app.state.model)
+    app.state.jobs = Lock()
+    app.state.tokens = {}
+    for token in os.getenv("CONTEXTFORGE_TOKEN", "").split(","):
+        if token.strip():
+            workspace = hashlib.sha256(token.encode()).hexdigest()
+            app.state.tokens[token] = workspace
+            with database.connect() as db:
+                db.execute("INSERT OR IGNORE INTO workspaces VALUES(?)", (workspace,))
+                db.execute(
+                    "UPDATE benchmark_runs SET status='interrupted' WHERE workspace=? AND status='running'",
+                    (workspace,),
+                )
+    try:
+        index.reconcile()
+        yield
+    finally:
+        index.client.close()
+
+
+app = application(lifespan)
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=["localhost", "127.0.0.1", "local", "testserver"],
+)
+app.add_middleware(BodyLimit)
+ROOT = "/api/v1"
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    return JSONResponse({"detail": "Invalid request fields"}, status_code=422)
+
+
+@app.exception_handler(KeyError)
+async def missing(request, exc):
+    return JSONResponse({"detail": "Record unavailable"}, status_code=404)
+
+
+@app.exception_handler(ValueError)
+async def oversized(request, exc):
+    return JSONResponse(
+        {"detail": "Invalid input or context capacity exceeded"}, status_code=422
+    )
+
+
+def scope(authorization: str = Header(default="")):
+    for token, workspace in app.state.tokens.items():
+        if secrets.compare_digest(authorization.encode(), ("Bearer " + token).encode()):
+            return workspace
+    raise HTTPException(401, "Enter your local workspace token in Settings")
+
+
+class ModelChoice(BaseModel):
+    model: str = Field(min_length=1, max_length=140, pattern=r"^[a-zA-Z0-9_./:-]+$")
+
+
+def configured_model(workspace):
+    with app.state.db.connect() as db:
+        row = db.execute(
+            "SELECT model FROM settings WHERE workspace=?", (workspace,)
+        ).fetchone()
+    return row["model"] if row else app.state.model
+
+
+@app.get(ROOT + "/settings")
+def settings(w=Depends(scope)):
+    return {"model": configured_model(w), "provider": "Ollama"}
+
+
+@app.put(ROOT + "/settings")
+def save_settings(choice: ModelChoice, w=Depends(scope)):
+    try:
+        response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=4)
+        response.raise_for_status()
+        installed = {row["name"] for row in response.json()["models"]}
+    except (httpx.HTTPError, ValueError, KeyError):
+        raise HTTPException(503, "Could not list local Ollama models") from None
+    if choice.model not in installed:
+        raise HTTPException(422, "Choose an installed local Ollama model tag")
+    with app.state.db.connect() as db:
+        db.execute("INSERT OR REPLACE INTO settings VALUES(?,?)", (w, choice.model))
+    return {"model": choice.model, "provider": "Ollama"}
+
+
+class Inspect(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    query: str = Field(min_length=1, max_length=5000)
+    budget: int = Field(default=2048, ge=0, le=4096)
+
+
+class Chat(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    message: str = Field(min_length=1, max_length=5000)
+    conversation_id: str | None = Field(default=None, max_length=64)
+    budget: int = Field(default=2048, ge=0, le=4096)
+
+
+@app.post(ROOT + "/memories", status_code=201)
+def add(fact: Fact, w=Depends(scope)):
+    with app.state.index.lock:
+        with app.state.db.connect() as db:
+            result = create(
+                db,
+                w,
+                fact,
+                semantic_matches=app.state.index.search(w, fact.content, limit=3),
+            )
+        app.state.index.reconcile()
+    return result
+
+
+@app.get(ROOT + "/memories")
+def memories(
+    w=Depends(scope),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    kind: str | None = None,
+):
+    with app.state.db.connect() as db:
+        return [
+            dict(r)
+            for r in db.execute(
+                """SELECT * FROM memories WHERE workspace=? AND (? IS NULL OR kind=?)
+            ORDER BY created DESC,id LIMIT ? OFFSET ?""",
+                (w, kind, kind, limit, offset),
+            )
+        ]
+
+
+@app.get(ROOT + "/memories/{memory}")
+def detail(memory: str, w=Depends(scope)):
+    with app.state.db.connect() as db:
+        row = one(db, w, memory)
+        rows = db.execute(
+            "SELECT snapshot,reason,created FROM revisions WHERE workspace=? AND memory=? ORDER BY id",
+            (w, memory),
+        )
+        return dict(
+            row,
+            revisions=[dict(dict(r), snapshot=json.loads(r["snapshot"])) for r in rows],
+        )
+
+
+class MemoryPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    content: str | None = Field(default=None, min_length=1, max_length=1500)
+    kind: Literal["fact", "preference", "project", "episode"] | None = None
+    subject: str | None = Field(default=None, max_length=100)
+    attribute: str | None = Field(default=None, max_length=100)
+    importance: float | None = Field(default=None, ge=0, le=1)
+    expected_version: int | None = Field(default=None, ge=1)
+
+
+@app.patch(ROOT + "/memories/{memory}")
+def change(memory: str, patch: MemoryPatch, w=Depends(scope)):
+    with app.state.index.lock:
+        with app.state.db.connect() as db:
+            current = one(db, w, memory)
+            if (
+                patch.expected_version is not None
+                and patch.expected_version != current["version"]
+            ):
+                raise HTTPException(409, "Memory changed. Reload before editing.")
+            values = {key: current[key] for key in Fact.model_fields}
+            changes = patch.model_dump(exclude_unset=True, exclude={"expected_version"})
+            if not changes:
+                raise HTTPException(422, "Provide a field to update")
+            values.update(changes)
+            result = edit(db, w, memory, Fact.model_validate(values))
+        app.state.index.reconcile()
+    return result
+
+
+@app.delete(ROOT + "/memories/{memory}")
+def remove(memory: str, w=Depends(scope)):
+    with app.state.index.lock:
+        with app.state.db.connect() as db:
+            delete(db, w, memory)
+        app.state.index.reconcile()
+    return {
+        "deleted": True,
+        "retention": "Original conversation messages and existing backups are retained.",
+    }
+
+
+@app.post(ROOT + "/context/retrieve")
+def inspect(body: Inspect, w=Depends(scope)):
+    with app.state.index.lock:
+        candidates = retrieve(app.state.db, app.state.index, w, body.query)
+        with app.state.db.connect() as db:
+            lag = db.execute(
+                "SELECT count(*) FROM index_jobs WHERE workspace=?", (w,)
+            ).fetchone()[0]
+        return dict(
+            pack(body.query, [], candidates, body.budget)[1], pending_index_jobs=lag
+        )
+
+
+@app.post(ROOT + "/chat")
+def chat(body: Chat, w=Depends(scope)):
+    started = monotonic()
+    pack(body.message, [], [], body.budget)
+    try:
+        with app.state.index.lock:
+            model = configured_model(w)
+            workflow = (
+                app.state.workflow
+                if model == app.state.model
+                else Workflow(app.state.db, app.state.index, model)
+            )
+            state = workflow.graph.invoke(
+                {
+                    "workspace": w,
+                    "query": body.message,
+                    "cap": body.budget,
+                    "conversation": body.conversation_id,
+                }
+            )
+    except (KeyError, ValueError):
+        raise
+    except Exception:
+        raise HTTPException(
+            503, "Chat unavailable. Check the local Ollama model and index."
+        ) from None
+    return {
+        "answer": state["answer"],
+        "trace": state["trace"],
+        "metrics": dict(state["usage"], elapsed_seconds=monotonic() - started),
+        "warnings": state["warnings"],
+        "conversation_id": state["conversation"],
+    }
+
+
+class Benchmark(BaseModel):
+    suite: str = Field(default="heldout", pattern="^(heldout|stress-10k)$")
+
+
+@app.post(ROOT + "/benchmarks/run", status_code=202)
+def benchmark(body: Benchmark, w=Depends(scope)):
+    from threading import Thread
+
+    from benchmarks.run import run
+    from contextforge.memory import now, uid
+
+    if not app.state.jobs.acquire(blocking=False):
+        raise HTTPException(409, "A benchmark is already running")
+    key = uid()
+
+    def worker():
+        try:
+            result = run(body.suite, model=configured_model(w))
+            status = "complete"
+        except Exception:
+            result = {"detail": "Benchmark failed. Check model and local storage."}
+            status = "failed"
+        finally:
+            try:
+                with app.state.db.connect() as db:
+                    db.execute(
+                        "UPDATE benchmark_runs SET status=?,result=? WHERE workspace=? AND id=?",
+                        (status, json.dumps(result), w, key),
+                    )
+            finally:
+                app.state.jobs.release()
+
+    try:
+        with app.state.db.connect() as db:
+            db.execute(
+                "INSERT INTO benchmark_runs VALUES(?,?,?,?,NULL)",
+                (key, w, "running", now()),
+            )
+        Thread(target=worker, daemon=True).start()
+    except Exception:
+        app.state.jobs.release()
+        raise
+    return {"id": key, "status": "running"}
+
+
+@app.get(ROOT + "/benchmarks/results")
+def results(w=Depends(scope)):
+    with app.state.db.connect() as db:
+        rows = db.execute(
+            "SELECT id,status,created,result FROM benchmark_runs WHERE workspace=? ORDER BY created DESC LIMIT 20",
+            (w,),
+        )
+        return [
+            dict(dict(r), result=json.loads(r["result"]) if r["result"] else None)
+            for r in rows
+        ]

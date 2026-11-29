@@ -1,0 +1,26 @@
+{
+  "name": "contextforge-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "react-is": "^19",
+    "recharts": "^3",
+    "lucide-react": ">=0.500 <2"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@tailwindcss/vite": "^4",
+    "tailwindcss": "^4",
+    "typescript": ">=5.8 <8",
+    "vite": "^8",
+    "@vitejs/plugin-react": "^6"
+  }
+}

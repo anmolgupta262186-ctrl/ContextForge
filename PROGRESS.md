@@ -1,34 +1,60 @@
-# ContextForge — Progress log
+# ContextForge progress log
 
-## Current status
-- Phase 1 Research and Ideation: approved in discussion; competitor landscape considered (Mem0, Letta, Zep/Graphiti); no claim of market-first invention.
-- Phase 2 Requirements: approved in discussion.
-- Phase 3 System Architecture: approved with React + Tailwind CSS + Vite, LangChain + LangGraph; SQLite and Qdrant Local; Neo4j/LlamaIndex/Redis deferred, Kubernetes excluded.
-- Phase 4 Development Preparation: five initial instruction files prepared. Next: user copies files into project and runs Codex planning prompt. Local repository contents not inspected by ChatGPT.
-- Phases 5–9: not started.
+## 2026-11-29 · Prompt 1 planning complete
 
-## Decisions and pending verification
-| Decision | Status |
+Research, requirements and architecture were previously approved. Read all five project documents. Updated PLANS.md with proposed dependency pins, milestone commands and acceptance tests. At inspection, git status --short --branch showed a clean master at 8bfebe7. The five planning files were the only project files. Application implementation, locks, application tests, benchmark measurements, audit and deployment preparation are pending.
+
+| Read-only check | Observed result | Consequence |
+|---|---|---|
+| /etc/os-release, lscpu, getconf GNU_LIBC_VERSION | Ubuntu 26.04.1 LTS, x86_64, glibc 2.43, Intel i5-1334U, 10 cores/12 logical CPUs, AVX2 | Use the Linux CPU wheel and one backend worker. |
+| free -h, df -h . | 14 GiB RAM, 8.5 GiB available at inspection, 4 GiB swap unused, 189 GiB free on project filesystem | Lazy-load MiniLM, batch index writes, run one live evaluation at a time. Measure peak use with both models loaded. |
+| command -v, python3 --version, Python sqlite3.sqlite_version | System Python 3.14.4, SQLite 3.46.1. python3.12, uv, pyenv and conda absent from PATH; no managed 3.12 in the checked default uv/pyenv directories. | Prompt 2 requires a project-local 3.12 toolchain download. The SQLite result is for system Python; recheck inside .venv. |
+| node --version, npm --version, git --version | Node v24.22.3, npm 11.19.1, Git 2.53.0 | Existing frontend toolchain meets selected engine constraints. |
+| command -v docker and podman | Neither CLI on PATH | Native MVP can proceed. Container build/run verification remains pending. |
+| Provider environment, presence only | OPENAI_API_KEY, ANTHROPIC_API_KEY, GOOGLE_API_KEY and GROQ_API_KEY unset in this shell | Local Ollama covers real inference without a hosted credential. |
+| ollama --version, ollama list | Client 0.40.6. Sandbox denied loopback; approved host-side query listed llama3.2:3b, ID a80c4f17acd5, 2.0 GB. | Run provider checks with loopback access. Model availability confirmed. |
+| POST to local Ollama /api/generate | One synthetic enum-constrained JSON response matched the required object; done=true, 34 prompt tokens and 7 output tokens. Requested context 1024 and output cap 32. | Direct structured inference works. Extraction accuracy, real adapter behavior, safe context size and throughput remain unmeasured. |
+| Default Hugging Face MiniLM cache directory | Absent at the checked user path | Plan for first-use model acquisition in a project-local cache; pin revision and verify offline reload. |
+
+### Compatibility and licensing evidence
+
+The sandbox DNS probe to PyPI failed. Approved read-only HTTPS queries to PyPI, npm and the PyTorch CPU index succeeded. Read version, Python/Node ranges, cross-package requirements, peers and license metadata. No packages or model weights were installed. The complete candidate list is in PLANS.md.
+
+- **CPU wheels.** The CPU index lists torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl. Host architecture and glibc meet the wheel tag. Qdrant's NumPy floor on 3.12 is 1.26; sentence-transformers 6.3.0 accepts Torch ≥2.2 and Transformers 5.x. Wheel load, memory use and end-to-end resolution await Day 1. [CPU index](https://download.pytorch.org/whl/cpu/torch/) and [encoder metadata](https://pypi.org/pypi/sentence-transformers/6.3.0/json).
+- **HTTP compatibility.** Registry latest HTTPX 0.29.0 falls outside Starlette 1.10.0's optional full-extra requirement of ≥0.27 and <0.29. FastAPI does not require that extra for this plan. Choose 0.28.1 for the shared client and test transport; Ollama 0.6.3 requires ≥0.27 and langgraph-sdk 0.4.14 requires ≥0.25.2. Core 1.8.5 satisfies both graph and adapter ranges. No full transitive lock or clean install has been validated. [Starlette metadata](https://pypi.org/pypi/starlette/1.10.0/json), [Ollama integration](https://pypi.org/pypi/langchain-ollama/1.2.0/json) and [LangGraph metadata](https://pypi.org/pypi/langgraph/1.2.24/json).
+- **Frontend.** Vite's React plugin 6.3.0 requires Vite 8.x. Tailwind's Vite plugin 4.3.5 also accepts Vite 8. Recharts requires a compatible react-is peer. Use matching React/DOM/react-is 19.3.1 and lock native platform dependencies on Linux. [Vite requirements](https://vite.dev/blog/announcing-vite8.html) and [Recharts package metadata](https://registry.npmjs.org/recharts/3.11.3).
+- **Licenses.** Direct metadata reports MIT for FastAPI, Pydantic, LangChain packages, LangGraph, pytest, React, Vite, Tailwind and Recharts; BSD-3-Clause for Uvicorn and HTTPX; Apache-2.0 for the encoder library, Transformers, Qdrant client, rank-bm25 and TypeScript; ISC for Lucide React. Torch declares combined Apache/LLVM-exception and BSD terms. MiniLM is Apache-2.0; the installed Llama weights have the Llama 3.2 Community License. Track model attribution and transitive notices before packaging. No third-party benchmark dataset selected. [Torch release metadata](https://pypi.org/pypi/torch/2.15.0/json), [MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) and [Llama license](https://ollama.com/library/llama3.2:3b/blobs/fcc5a6bec9da).
+
+### Implementation gates and remaining risks
+
+| Milestone | Status and evidence still due |
 |---|---|
-| Project name ContextForge and geometric connected-node logo concept | Approved |
-| Resume-oriented seven-day MVP, not commercial product | Approved target |
-| Python 3.12 isolated environment | Proposed; availability/compatibility unverified |
-| Real runtime LLM/provider | Not selected; depends on credentials or local runtime |
-| Exact dependency versions and Node/npm availability | Unverified; Codex planning gate |
-| Ranking weights, token budgets, quality tolerance and schema details | Initial design defaults; calibrate or refine during planning/tests |
-| Local workspace identity/security details | To verify in planning; no production authentication claims |
-| Docker and clean environment availability | Unverified |
+| Foundation | Pending Prompt 2. Provision local Python/uv and MiniLM with network access, resolve Python/npm locks, run native import/build and provider-adapter smoke tests. |
+| Memory | Pending. Test transactions, restart, deletion, stale-job replay, reconciliation, scoped revisions and bounded extraction. |
+| Retrieval | Pending. Verify relevance gating, version and workspace filters, deterministic scoring and exact/semantic agreement on labeled examples. |
+| Optimization and graph | Pending. Verify chat-template token accounting, provider limit/overflow handling, bounded failure paths and side-effect-free inspection. |
+| Integrated app | Pending. Exercise the API and five dashboard views, two-workspace negative cases and sanitized errors. |
+| Evaluation | Pending. Measure all five strategies, paired live answers and synthetic 10k retrieval separately. The 3B model's answer/extraction quality and CPU latency may limit the live sample; report failures and denominators. No product metrics yet. |
+| Audit and release preparation | Pending Prompts 3 and 4. Repeat critical tests, document clean reproduction and disclose container verification status. |
 
-## Milestone log
-| Milestone | Status | Tests / evidence | Blockers |
-|---|---|---|---|
-| Planning | Pending | None yet | Environment inspection required |
-| Foundation | Pending | None | — |
-| Memory | Pending | None | — |
-| Retrieval | Pending | None | — |
-| Optimization and orchestration | Pending | None | — |
-| App integration | Pending | None | — |
-| Benchmark | Pending | No measured results | — |
-| Audit and release preparation | Pending | None | — |
+Only implementation authorization is needed to start. Proposed defaults are project-local CPython 3.12, existing Ollama as the sole provider, and native development. A hosted provider, system configuration change or external deployment would require a separate decision if later desired.
 
-Append dated entries with tasks completed, file changes, commands, actual results, limitations, decisions and next steps. Do not mark a milestone complete without validation. No application code, installations, tests, benchmark runs, external deployments or GitHub pushes have been performed as part of preparing these files.
+## 2026-11-29 · Prompt 2 implementation
+
+Provisioned uv 0.13.10 and CPython 3.12.16 inside .local, created .venv and resolved 88 packages in uv.lock. The resolver selected the CPU build of Torch 2.15.0. Downloaded the pinned MiniLM safetensors and tokenizer from revision c9745ed1d9f207416be6d2e6f8de32d1f16199bf and checked the weight SHA-256. npm ci --offline installed 79 packages from the project cache. npm run build passed TypeScript checking and Vite production bundling. SQLite migration/reopen smoke passed. uv lock --check --offline passed. Native integration and provider acceptance follow dependency installation.
+
+### Native acceptance checkpoint
+
+Resumed from `master` at `8bfebe7` with the implementation in the working tree. No previous installer was running. Used the existing project-local Python 3.12.16, Node 24.22.3 and npm 11.19.1. The locked installs completed from local caches with no new downloads.
+
+| Command | Result |
+|---|---|
+| `uv lock --check --offline`, `uv sync --locked --offline`, `uv pip check` | 88 packages resolved, 87 installed distributions checked and compatible. Torch 2.15.0+cpu imported with no CUDA build. |
+| `npm --prefix frontend ci --offline --no-audit`, `npm --prefix frontend run build` | 79 packages installed. TypeScript and Vite 8.4.0 production build passed. |
+| `python -m pytest -q` | 17 passed in 0.72 s on the host. The restricted run stalled at the async worker handoff. Two retrieval tests initially failed on the host because Qdrant Local cosine scores differed in the last float32 digits. Ranking and traces now round cosine to six decimal places, and recency uses one timestamp per request. The benchmark API test used a fixture. |
+| `python -m scripts.foundation` | Health, CPU MiniLM (384 dimensions), Qdrant close/reopen and schema-valid LangChain/Ollama response passed. SQLite 3.54.1. The Ollama call took 4.10 s, with 647,180 KiB peak RSS for the probe process. |
+| `python -m scripts.retrieval_check` | Real MiniLM passed the development-label, semantic paraphrase and unrelated-query checks. |
+| `python -m scripts.recall` | Live `llama3.2:3b` persisted and recalled rooibos after reopening the index in a new conversation. The second turn selected one memory, returned the expected fact and reported no warnings. Its generation took 5.90 s with 85 input and 60 output tokens. |
+| `bash scripts/browser-check.sh --skip-benchmark` | Headless Chrome passed settings, memory creation, editing, revision history, context inspection, deletion, the empty Benchmarks view and live chat against local Vite and FastAPI. The smoke script now opens the dashboard directly in Chrome and waits for the Vite-to-API health check. SQLite confirmed zero benchmark runs in the disposable workspace. |
+
+Enumerated the installed Python and npm lock license metadata with `python -m scripts.licenses`. Full held-out and 10k stress runs, populated benchmark charts, clean-environment reproduction and container verification remain pending. No benchmark metrics were collected in this checkpoint.
