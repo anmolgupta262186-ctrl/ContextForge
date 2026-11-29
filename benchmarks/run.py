@@ -47,21 +47,19 @@ def percentile(values, p):
 
 
 def run(suite, live=True, model=None):
+    if suite == "stress-10k":
+        from .stress import run_stress
+
+        return run_stress(DATA, seed, percentile)
+
     spec = json.loads(DATA.read_text())
     rng = random.Random(spec["seed"])
     questions = spec["heldout"]
     distractors = [
         f"Shipment {i:05d} was checked at station {rng.randrange(1000):03d} during the morning inspection."
-        for i in range(10000 if suite == "stress-10k" else 24)
+        for i in range(24)
     ]
-    if suite == "stress-10k":
-        contents = distractors
-        questions = [
-            (f"Where was shipment {i:05d} checked?", contents[i], "")
-            for i in rng.sample(range(10000), 20)
-        ]
-    else:
-        contents = [q[1] for q in questions] + distractors
+    contents = [q[1] for q in questions] + distractors
     model = model or os.getenv("CONTEXTFORGE_MODEL", "llama3.2:3b")
     report = {
         "suite": suite,
@@ -112,22 +110,6 @@ def run(suite, live=True, model=None):
                 duration = time.monotonic() - before
                 elapsed.append(duration)
                 target = ids[contents.index(gold)]
-                if suite == "stress-10k":
-                    report["rows"].append(
-                        {
-                            "query": query,
-                            "recall_at_10": int(
-                                target
-                                in [
-                                    r["id"]
-                                    for r in candidates
-                                    if r["reason"] == "candidate"
-                                ][:10]
-                            ),
-                            "seconds": duration,
-                        }
-                    )
-                    continue
                 for mode in ("natural", "equal"):
                     for strategy in STRATEGIES:
                         start = time.monotonic()

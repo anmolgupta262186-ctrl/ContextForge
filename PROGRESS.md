@@ -159,3 +159,17 @@ Added pinned `markdown-it` 15.0.3 (MIT) for CommonMark parsing. Its six locked d
 | `HF_HUB_OFFLINE=1 python -m pytest -q` | 33 passed and 1 opt-in provider test skipped in 1.98 s. |
 | `HF_HUB_OFFLINE=1 bash scripts/browser-check.sh --skip-benchmark --archived-report` | Passed in headless Chrome using disposable SQLite and Qdrant, live Ollama, and real MiniLM. Verified session and transcript persistence through refresh and browser/backend restarts, sign-out persistence, workspace memory CRUD and context inspection, date grouping, chat reopen/rename/delete, Markdown and clipboard behavior, dark/light theme switching, and mobile keyboard navigation. Benchmarks rendered the existing archived report. |
 | `git diff --check` | Passed. |
+
+## 2026-11-30 · Milestone 1C · Scalability validation
+
+The archived held-out run excluded the 10,000-record stress test, and the development profile measured 1,000 synthetic rows. Repository history contained no completed 10,000-record measurement for the implementation at `0f85c1f`. The original stress command completed as a smoke check. Extended the existing command to measure 100, 1,000, 5,000 and 10,000 records in separate disposable databases, using the production SQLite, Qdrant Local, CPU MiniLM, retrieval and packing code. The measured run used 20 synthetic queries per scale and zero LLM calls. Existing user storage and archived benchmark results were preserved. [Reproduction and results](benchmarks/results/stress-10k.md) · [Raw measurements](benchmarks/results/stress-10k.json)
+
+At 10,000 records, bulk ingestion achieved 215.9 records/s, including 43.92 s for embeddings. Retrieval p50/p95/p99 was 325.08/550.89/589.99 ms. Recall@10 was 100% and precision@10 was 10% with one labeled relevant record per query. Packing p95 was 1.02 ms. The runner used 113.21 CPU seconds, reached 964.4 MiB peak RSS by the largest scale, and used 44.82 MiB of persistent storage at that scale. All four sizes retained matching active record and vector counts, zero pending jobs, and identical ranked and packed IDs after closing and reopening storage.
+
+The median non-dense retrieval work grew from 15.51 ms at 1,000 records to 170.03 ms at 10,000. The dense span excluding query embedding grew from 13.70 to 137.75 ms. Profile the full SQLite corpus read and per-query BM25 rebuild as the first optimization target, then isolate Qdrant Local filtering and scoring. Measure MiniLM startup and batch-size sensitivity for ingestion. This single serial run uses short identifier-based queries and bulk seed ingestion. It excludes per-memory API overhead, extraction, and provider performance.
+
+| Command or check | Observed result |
+| --- | --- |
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m benchmarks.run --suite stress-10k --offline` after `source scripts/env.sh` | Exited 0 in 103.34 s of measured suite time. Independently recomputed percentiles and quality aggregates from all 80 original query rows and verified all 80 reopen rows. |
+| `HF_HUB_OFFLINE=1 python -m pytest -q` | 33 passed, 1 opt-in provider test skipped in 2.53 s on the host after the sandbox run stalled. |
+| `git diff --check` and targeted archive comparison against the starting commit | Passed. The held-out fixture and both held-out result files were unchanged. |
