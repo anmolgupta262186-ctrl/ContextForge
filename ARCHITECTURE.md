@@ -13,8 +13,10 @@ flowchart TD
  W --> L[LangChain model adapter]
  M --> SQL[(SQLite)]
  M --> Q[(Qdrant Local)]
+ M -. optional projection .-> G[(Neo4j Community)]
  R --> SQL
  R --> Q
+ R -. optional evidence .-> G
  E[Benchmark runner] --> W
  E --> SQL
 ```
@@ -103,7 +105,7 @@ docs/ assets/ data/      # docs, logo, ignored runtime data
 AGENTS.md SPEC.md ARCHITECTURE.md PLANS.md PROGRESS.md
 pyproject.toml .env.example .gitignore README.md
 ```
-Future scalability: PostgreSQL, Qdrant server, asynchronous processing and authenticated multi-tenancy; optional Redis/Neo4j only with demonstrated requirements.
+Future scalability: PostgreSQL, Qdrant server, asynchronous processing and authenticated multi-tenancy; optional Redis only with demonstrated requirements.
 
 ### Milestone 2C · Agentic chat
 
@@ -120,3 +122,17 @@ Generation can receive a short system hint identifying missing or conflicting de
 | `CONTEXTFORGE_AGENT_CORRECT` | 0 | Set to 1 to allow one corrective generation within all remaining limits. |
 
 The chat metrics include retrieval and call counts, reserved tokens, requirement coverage and final verification issues. The generation and correction entries carry their own provider-reported usage and latency. The overall API timer includes graph execution and lock wait. The verifier uses lexical heuristics and can miss paraphrases and subtle contradictions. The conservative fallback can omit supported prose that cannot be safely rendered as a scalar.
+
+### Milestone 2D · Knowledge graph and GraphRAG
+
+Neo4j Community runs locally as an optional projection alongside Qdrant. SQLite remains authoritative for memories, revisions, provenance, deletion and temporal eligibility. Migration v5 adds a persistent projection namespace and a transactional outbox containing workspace and memory IDs. SQLite triggers queue creation, version or content changes, supersession, validity changes, source detachment and deletion. Projection writes are serialized against SQLite writers, replace the affected memory's edges in one Bolt transaction, and remove orphan entities. Pending jobs survive failure and replay idempotently. Startup and writes each reconcile up to 64 jobs per affected workspace. The local rebuild command replaces one workspace atomically from SQLite and acknowledges its jobs after the Bolt commit. Use it for initial backfills, a new Neo4j store or outstanding jobs after an outage.
+
+Entity identity is scoped by SQLite store, workspace, entity domain and case-folded name. A single indexed relationship label carries one of five allowlisted predicates (`BUILDS`, `MAINTAINS`, `LEADS`, `BASED_IN`, `DEPENDS_ON`). Each edge carries one source memory ID and version, an optional source message ID, status eligibility and UTC validity bounds. Multiple independent memory IDs may support the same typed relationship. Extraction requires an explicit single statement with typed names, such as “Team Solstice builds Project Firecrest.” and “Team Solstice is based in City Delft.” Quoted, conditional, negative, ambiguous or compound statements outside this grammar remain eligible only for the standard memory system. The projection excludes reviews. Dated archives can remain available historically. Neo4j stores the derived identifiers and relationship metadata.
+
+Graph retrieval is off by default and independent of compression and agentic verification. Explicit relationship question forms select the starting entity type and direction of one or two hops. Traversal admits up to six matching neighbors per seed, retains at most eight paths per supported clause, and considers up to four clauses. Parameterized Cypher has a 750 ms server transaction deadline per clause and bounded Bolt connection and pool acquisition time, with no application-side transaction retry. Static predicates limit traversal direction and relationship type. Cypher checks scope at each node and edge. SQLite rereads every edge's memory in the retrieval snapshot and checks scope, version, provenance, status, source exclusion, parsed identity and temporal validity. A dated multihop path requires a shared validity interval within the question's period. Month-only, vague and unsupported graph patterns use ordinary hybrid retrieval.
+
+Graph results add one RRF vote per memory alongside MiniLM and BM25. Relevance is capped at one and still feeds the adaptive ranker. Complete paths whose records fit can group their source statements in the untrusted prompt payload. Prompt accounting includes grouping and the short interpretation instruction. Only complete paths are grouped. Compression, when enabled, still operates on the original source records. The model receives the scoped original memory evidence or its existing verbatim compression variant. The API inspector shows paths, per-edge provenance, retrieval reasons, status and queue lag. Graph metadata remains transient in the dashboard. If Bolt is unavailable, a five-second cooldown avoids repeated failures and the request uses the original hybrid pipeline. The agent's optional secondary search remains hybrid. A complete, packed graph path can support the existing agentic verifier for its matching clause.
+
+A deleted source is excluded by SQLite even if Neo4j cleanup is pending. The delete endpoint reports pending cleanup and the outbox preserves the tombstone. Reconciliation removes edges and orphaned names from the live graph. Conversation messages, prior generated text, database transaction logs and existing backups follow their retention policies. Neo4j holds derivable local data and uses the default `neo4j` database. Scope guarantees apply at the application boundary. Direct local Neo4j admin access can see all projections.
+
+The graph uses exact, explicitly typed English names, with no aliases or fuzzy entity resolution. Use qualified names for same-type homonyms. Relationship extraction and traversal add zero provider calls. The graph improves access to connected evidence, while answer faithfulness still depends on the generator and ordinary hybrid candidates can contain untrusted text. See the development results for the decision to leave the feature opt-in. [Neo4j system requirements](https://neo4j.com/docs/operations-manual/current/installation/requirements/) · [Driver compatibility](https://neo4j.com/docs/python-manual/current/install/) · [GraphRAG development results](benchmarks/results/graph-dev.md)

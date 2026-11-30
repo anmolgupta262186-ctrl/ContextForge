@@ -1,4 +1,3 @@
-import httpx
 import json
 import os
 from contextlib import asynccontextmanager
@@ -6,19 +5,23 @@ from threading import Lock
 from time import monotonic
 from typing import Literal
 
+import httpx
 from fastapi import Depends, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from backend.auth import LOCAL_HOSTS, Sessions, router as auth_router, scope
+from backend.auth import LOCAL_HOSTS, Sessions, scope
+from backend.auth import router as auth_router
 from backend.foundation import application
 from backend.limits import BodyLimit
 from contextforge import conversations
 from contextforge.agentic import AgentLimits
 from contextforge.budget import pack
 from contextforge.index import Index
+from contextforge.knowledge_graph import KnowledgeGraph
+from contextforge.knowledge_graph import status as graph_status
 from contextforge.memory import Fact, create, delete, edit, one, public_record
 from contextforge.retrieval import retrieve
 from contextforge.storage import Database
@@ -30,13 +33,16 @@ async def lifespan(app):
     directory = os.getenv("CONTEXTFORGE_DATA", "data")
     database = Database(directory)
     app.state.sessions = Sessions(database)
+    graph = KnowledgeGraph.configured(database)
+    app.state.knowledge_graph = graph
     index = Index(directory, database)
     app.state.db, app.state.index = database, index
     app.state.model = os.getenv("CONTEXTFORGE_MODEL", "llama3.2:3b")
     app.state.compression = os.getenv("CONTEXTFORGE_COMPRESSION", "0") == "1"
     app.state.agent = AgentLimits.configured()
     app.state.workflow = Workflow(
-        database, index, app.state.model, compression=app.state.compression, agent=app.state.agent
+        database, index, app.state.model, compression=app.state.compression,
+        agent=app.state.agent, knowledge_graph=graph,
     )
     app.state.jobs = Lock()
     with database.connect() as db:
@@ -48,9 +54,14 @@ async def lifespan(app):
             )
     try:
         index.reconcile()
+        if graph is not None:
+            for workspace in app.state.sessions.workspaces:
+                graph.reconcile(workspace)
         yield
     finally:
         index.client.close()
+        if graph is not None:
+            graph.close()
 
 
 app = application(lifespan)
@@ -180,8 +191,11 @@ def rename_conversation(conversation: str, body: ConversationTitle, w=Depends(sc
 
 @app.delete(ROOT + "/conversations/{conversation}")
 def delete_conversation(conversation: str, w=Depends(scope)):
-    with app.state.index.lock, app.state.db.connect() as db:
-        conversations.delete(db, w, conversation)
+    with app.state.index.lock:
+        with app.state.db.connect() as db:
+            conversations.delete(db, w, conversation)
+        if app.state.knowledge_graph is not None:
+            app.state.knowledge_graph.reconcile(w)
     return {"deleted": True}
 
 
@@ -196,6 +210,8 @@ def add(fact: Fact, w=Depends(scope)):
                 semantic_matches=lambda: app.state.index.search(w, fact.content, limit=3),
             )
         app.state.index.reconcile()
+        if app.state.knowledge_graph is not None:
+            app.state.knowledge_graph.reconcile(w, priority=result["id"])
     return public_record(result)
 
 
@@ -260,6 +276,8 @@ def change(memory: str, patch: MemoryPatch, w=Depends(scope)):
             values.update(changes)
             result = edit(db, w, memory, Fact.model_validate(values))
         app.state.index.reconcile()
+        if app.state.knowledge_graph is not None:
+            app.state.knowledge_graph.reconcile(w, priority=result["id"])
     return public_record(result)
 
 
@@ -269,26 +287,39 @@ def remove(memory: str, w=Depends(scope)):
         with app.state.db.connect() as db:
             delete(db, w, memory)
         app.state.index.reconcile()
-    return {
-        "deleted": True,
-        "retention": "Original conversation messages and existing backups are retained.",
-    }
+        graph = app.state.knowledge_graph
+        if graph is not None:
+            graph.reconcile(w, priority=memory)
+        with app.state.db.connect() as db:
+            projected = graph is not None or graph_status(db, w)["used"]
+            pending = projected and db.execute(
+                "SELECT 1 FROM graph_jobs WHERE workspace=? AND memory=?", (w, memory)
+            ).fetchone() is not None
+    retention = "Original conversation messages and existing backups are retained."
+    if pending:
+        retention += " Neo4j cleanup is pending. This memory is excluded from retrieval."
+    return {"deleted": True, "retention": retention, "graph_cleanup_pending": bool(pending)}
 
 
 @app.post(ROOT + "/context/retrieve")
 def inspect(body: Inspect, w=Depends(scope)):
     with app.state.index.lock:
-        candidates = retrieve(app.state.db, app.state.index, w, body.query)
+        graph = app.state.knowledge_graph
+        metrics = {}
+        candidates = retrieve(app.state.db, app.state.index, w, body.query, graph=graph, graph_trace=metrics)
         with app.state.db.connect() as db:
             lag = db.execute(
                 "SELECT count(*) FROM index_jobs WHERE workspace=?", (w,)
             ).fetchone()[0]
-        return dict(
-            pack(
-                body.query, [], candidates, body.budget, compression=app.state.compression
-            )[1],
+            if graph is not None:
+                metrics["pending_jobs"] = graph_status(db, w)["pending"]
+        trace = dict(
+            pack(body.query, [], candidates, body.budget, compression=app.state.compression)[1],
             pending_index_jobs=lag,
         )
+        if graph is not None:
+            trace["graph"] = metrics
+        return trace
 
 
 @app.post(ROOT + "/chat")
@@ -307,6 +338,7 @@ def chat(body: Chat, w=Depends(scope)):
                     model,
                     compression=app.state.compression,
                     agent=app.state.agent,
+                    knowledge_graph=app.state.knowledge_graph,
                 )
             )
             state = workflow.graph.invoke(

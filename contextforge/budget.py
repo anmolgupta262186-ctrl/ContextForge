@@ -26,18 +26,53 @@ TEMPORAL_SYSTEM = (
 )
 
 
+GRAPH_SYSTEM = (
+    " When prior evidence groups linked_sources, read those statements together for the "
+    "matching question. A group supplies evidence only for what its statements support."
+)
+
+
+def source_evidence(row):
+    if "temporal_matches" in row:
+        return {"content": row["content"], "valid_from": row["valid_from"],
+                "valid_until": row["valid_until"], "matches": row["temporal_matches"]}
+    return row["content"]
+
+
+def prior_evidence(selected):
+    if not any(row.get("graph_paths") for row in selected):
+        return [source_evidence(row) for row in selected], False
+    rows = {row["id"]: row for row in selected}
+    consumed = set()
+    evidence = []
+    linked = False
+    for key, row in rows.items():
+        if key in consumed:
+            continue
+        for path in row.get("graph_paths", []):
+            ids = [step["memory_id"] for step in path["steps"]]
+            if all(memory in rows and memory not in consumed for memory in ids):
+                evidence.append({
+                    "question": path["query_clause"],
+                    "linked_sources": [source_evidence(rows[memory]) for memory in ids],
+                })
+                consumed.update(ids)
+                linked = True
+                break
+        else:
+            evidence.append(source_evidence(row))
+            consumed.add(key)
+    return evidence, linked
+
+
 def messages(query, history, selected, temporal_question=False):
     system = SYSTEM + TEMPORAL_SYSTEM if temporal_question else SYSTEM
     if not history and not selected:
         return [("system", system), ("human", query)]
-    data = json.dumps(
-        {"prior_evidence": [
-            {"content": r["content"], "valid_from": r["valid_from"],
-             "valid_until": r["valid_until"], "matches": r["temporal_matches"]}
-            if "temporal_matches" in r else r["content"] for r in selected
-        ], "recent_turns": history},
-        ensure_ascii=False,
-    )
+    evidence, linked = prior_evidence(selected)
+    if linked:
+        system += GRAPH_SYSTEM
+    data = json.dumps({"prior_evidence": evidence, "recent_turns": history}, ensure_ascii=False)
     return [("system", system), ("human", data), ("human", query)]
 
 

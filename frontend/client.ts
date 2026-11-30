@@ -18,6 +18,12 @@ export type Revision = {
   reason: string;
   created: string;
 };
+type GraphPath = {
+  reason: string;
+  query_clause: string;
+  steps: { from: string; to: string; relation: string; forward: boolean; memory_id: string;
+    version: number; source_message_id: string | null }[];
+};
 export type Candidate = Memory & {
   reason: string;
   score: number;
@@ -27,6 +33,7 @@ export type Candidate = Memory & {
   cosine?: number | null;
   bm25?: number | null;
   rrf?: number;
+  graph_paths?: GraphPath[];
 };
 export type Trace = {
   candidates: Candidate[];
@@ -38,6 +45,8 @@ export type Trace = {
   limit: number;
   count_method: string;
   pending_index_jobs?: number;
+  graph?: { status: "used" | "unavailable" | "skipped" | "no_matches"; queries: number;
+    evidence_count: number; elapsed_ms: number; pending_jobs?: number };
 };
 export type ChatReply = {
   conversation_id: string;

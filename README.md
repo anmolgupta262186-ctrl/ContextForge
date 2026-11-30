@@ -40,6 +40,50 @@ python -m scripts.model
 npm --prefix frontend ci
 ```
 
+## Optional GraphRAG on Linux
+
+Use a project-local Neo4j Community 5.26.34 tarball and the locked official Python driver. Neo4j 5.26 supports Java 17 and 21. The commands below use the existing OpenJDK 21 on Ubuntu. They assume the base Python environment above and a fresh Neo4j installation directory.
+
+```sh
+source scripts/env.sh
+uv sync --locked --extra graph
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+cf_neo=.local/neo4j-dist
+cf_archive=neo4j-community-5.26.34-unix.tar.gz
+mkdir -p "$cf_neo" .local/neo4j-conf
+curl --fail --location "https://dist.neo4j.org/$cf_archive" --output "$cf_neo/$cf_archive"
+printf '%s  %s\n' a7dff070b505b1df7508df50b13bf15fe523cf7e0d2e344618e88be61b01a9eb \
+  "$cf_neo/$cf_archive" | sha256sum --check -
+tar -xzf "$cf_neo/$cf_archive" -C "$cf_neo"
+export NEO4J_CONF="$PWD/.local/neo4j-conf"
+cat > "$NEO4J_CONF/neo4j.conf" <<'EOF'
+server.default_listen_address=127.0.0.1
+server.bolt.listen_address=127.0.0.1:17687
+server.http.enabled=false
+server.https.enabled=false
+server.memory.heap.initial_size=256m
+server.memory.heap.max_size=512m
+server.memory.pagecache.size=128m
+dbms.usage_report.enabled=false
+EOF
+cf_neo="$cf_neo/neo4j-community-5.26.34"
+(umask 077; python -c 'import secrets; print(secrets.token_urlsafe(36))' > .local/neo4j-password)
+"$cf_neo/bin/neo4j-admin" dbms set-initial-password "$(cat .local/neo4j-password)"
+"$cf_neo/bin/neo4j" console
+```
+
+After the first setup, start Neo4j with the same `JAVA_HOME` and `NEO4J_CONF` and run only its `console` command. In the API terminal, enable GraphRAG with the local password and then start ContextForge.
+
+```sh
+export CONTEXTFORGE_GRAPHRAG=1
+export CONTEXTFORGE_NEO4J_PASSWORD="$(cat .local/neo4j-password)"
+./scripts/serve.sh
+```
+
+Create memories such as “Team Solstice builds Project Firecrest.” and “Team Solstice is based in City Delft.” Ask “Where is the team that builds Project Firecrest based?” or run that question in **Developer Tools → Context Inspector**. Expand a candidate to follow its source path. Use explicit types such as `Team`, `Project`, `Person` or `City`, and distinguish same-type names with qualifiers.
+
+For a backfill or to repair the graph after downtime, run `source scripts/env.sh` and `python -m scripts.graph_rebuild <workspace-id>` with the same graph settings and `CONTEXTFORGE_DATA`. Workspace IDs are the SHA-256 digests of the configured workspace tokens. For the default token use `python -c 'from pathlib import Path; from backend.auth import digest; print(digest(Path(".local/workspace-token").read_text().strip()))'`. Run large rebuilds while the API is idle. Neo4j Community is GPLv3 and the Python driver is distributed under the Apache 2.0 and Python 2.0 license terms. [Neo4j release and checksums](https://neo4j.com/deployment-center/) · [Python driver](https://pypi.org/project/neo4j/6.4.0/) · [Development evaluation and reproduction](benchmarks/results/graph-dev.md)
+
 ## Checks and evaluation
 
 ```sh

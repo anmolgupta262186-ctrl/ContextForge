@@ -48,3 +48,9 @@ Freeze a versioned synthetic dataset with separate development and held-out file
 ## Milestone 2C · Agentic retrieval and answer verification
 
 Extend the existing chat graph with bounded conditional retrieval and deterministic post-generation checks. Keep standard mode as the default and gate corrective inference independently. Validate with independent synthetic development pairs through real MiniLM and Ollama, plus offline regressions for recovery, budgets, temporal scope, deletion, injection and conversational routing. Use the complete paired workflow time and all provider attempts when deciding defaults. The measurements and limitations are recorded in PROGRESS.md.
+
+## Milestone 2D · Knowledge graph and GraphRAG
+
+Provision Neo4j Community 5.26.34 on the existing Java 21 runtime with the locked official driver. Keep the graph optional. Scope exact typed entities and source relationships to the SQLite store and workspace. Synchronize from a durable outbox, make rebuilds workspace-local and verify every path against SQLite. Use bounds on supported relationship queries, fuse with MiniLM and BM25, and display scoped explainability in the existing inspector. Keep extraction and graph retrieval deterministic with no new inference calls.
+
+The validation gate is the full regression suite, a real Neo4j lifecycle and failure probe, real Ollama ingestion and recall with MiniLM, the frontend typecheck and build, and the independent paired development comparison. Use the measured retrieval, answer, token, latency and resource outcomes to decide the default. The release audit and deployment preparation remain separate milestones. [Development results](benchmarks/results/graph-dev.md)

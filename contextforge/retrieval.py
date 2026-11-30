@@ -5,8 +5,17 @@ from heapq import nsmallest
 
 from rank_bm25 import BM25Okapi
 
+from .graph_retrieval import graph_evidence
 from .memory import public_record
-from .temporal import MONTH_ONLY, REFERENCE, VAGUE, eligible, month_matches, query_period, stamp
+from .temporal import (
+    MONTH_ONLY,
+    REFERENCE,
+    VAGUE,
+    eligible,
+    month_matches,
+    query_period,
+    stamp,
+)
 
 STOP = set(
     "a an the is are am was to my me of in for what which how i do does did with on and or".split()
@@ -140,9 +149,14 @@ def temporal_views(query):
     return views
 
 
-def collect_scores(database, index, workspace, query, source, strategy, clock, temporal):
-    dense, lexical, fusion, matched = {}, {}, {}, {}
+def collect_scores(
+    database, index, workspace, query, source, strategy, clock, temporal, graph, graph_trace
+):
+    dense, lexical, fusion, matched, graph_paths = {}, {}, {}, {}, {}
     plans = temporal_views(query) if temporal and strategy == "contextforge" else []
+    if graph is not None:
+        graph_trace.update(status="skipped", queries=0, evidence_count=0, elapsed_ms=0)
+    graph_plans = plans
     historical = any(period.mode != "current" for _, period, _ in plans)
     views = query_views(query) if strategy == "contextforge" else [query]
     with database.connect() as db:
@@ -175,19 +189,19 @@ def collect_scores(database, index, workspace, query, source, strategy, clock, t
                 for _, period, _ in plans
             ]
             if not any(filters):
-                return {}, dense, lexical, fusion, matched
+                return {}, dense, lexical, fusion, matched, graph_paths
 
         ids, bm25 = [], None
         if strategy != "semantic":
             ids, bm25 = lexical_snapshot(database, db, workspace, corpus, source)
             if not ids:
-                return {}, dense, lexical, fusion, matched
+                return {}, dense, lexical, fusion, matched, graph_paths
         elif not db.execute(
             """SELECT 1 FROM memories WHERE workspace=? AND status='active'
                AND (? IS NULL OR source IS NOT ?) LIMIT 1""",
             (workspace, source, source),
         ).fetchone():
-            return {}, dense, lexical, fusion, matched
+            return {}, dense, lexical, fusion, matched, graph_paths
 
         if filters is None:
             batches = index.search_many(workspace, views)
@@ -237,16 +251,32 @@ def collect_scores(database, index, workspace, query, source, strategy, clock, t
             best_scores(lexical, lexical_view)
         if filters is None:
             rows.update(candidate_rows(db, workspace, source, fusion.keys() - rows.keys()))
-    return rows, dense, lexical, fusion, matched
+        if graph is not None and graph_plans:
+            graph_rows, graph_paths, graph_matches = graph_evidence(
+                db, graph, workspace, graph_plans, source, clock, graph_trace
+            )
+            rows.update(graph_rows)
+            # Prefer short paths and then diversify by memory ID. Apply one RRF vote per memory.
+            ranked = sorted(graph_paths, key=lambda key: (
+                min(len(path["steps"]) for path in graph_paths[key]), key,
+            ))[:30]
+            for rank, key in enumerate(ranked, 1):
+                fusion[key] = fusion.get(key, 0) + 1 / (60 + rank)
+                if historical:
+                    labels = matched.setdefault(key, [])
+                    labels.extend(clause for clause in graph_matches[key] if clause not in labels)
+    return rows, dense, lexical, fusion, matched, graph_paths
 
 
 def retrieve(
-    database, index, workspace, query, source=None, clock=None, strategy="contextforge", *, temporal=True
+    database, index, workspace, query, source=None, clock=None, strategy="contextforge", *,
+    temporal=True, graph=None, graph_trace=None,
 ):
     now = clock or datetime.now(UTC)
     instant = stamp(now)
-    rows, dense, lexical, fusion, matched = collect_scores(
-        database, index, workspace, query, source, strategy, instant, temporal
+    graph_trace = {} if graph_trace is None else graph_trace
+    rows, dense, lexical, fusion, matched, graph_paths = collect_scores(
+        database, index, workspace, query, source, strategy, instant, temporal, graph, graph_trace
     )
     if strategy in ("semantic", "hybrid"):
         pool = dense if strategy == "semantic" else fusion
@@ -257,7 +287,7 @@ def retrieve(
     results = []
     for key, rrf in fusion.items():
         row = rows[key]
-        relevance = rrf * 61 / 2
+        relevance = min(1, rrf * 61 / 2)
         anchor = row["updated"]
         if temporal and row["valid_from"]:
             anchor = row["valid_from"]
@@ -276,6 +306,8 @@ def retrieve(
         ranked = public_record(row, instant) if temporal else row
         if key in matched:
             ranked["temporal_matches"] = matched[key]
+        if key in graph_paths:
+            ranked["graph_paths"] = graph_paths[key]
         results.append(
             dict(
                 ranked,
@@ -287,7 +319,7 @@ def retrieve(
                 bm25=lexical.get(key),
                 rrf=rrf,
                 reason="candidate"
-                if key in lexical or dense.get(key, 0) >= 0.35
+                if key in graph_paths or key in lexical or dense.get(key, 0) >= 0.35
                 else "irrelevant",
             )
         )

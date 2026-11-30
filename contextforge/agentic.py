@@ -141,6 +141,15 @@ def requirements(query):
 
 
 def supporting(req, rows):
+    available = {row["id"] for row in rows if "id" in row}
+    graph_ids = {
+        step["memory_id"]
+        for row in rows
+        for path in row.get("graph_paths", [])
+        if path["query_clause"] == req.clause
+        and all(step["memory_id"] in available for step in path["steps"])
+        for step in path["steps"]
+    }
     wanted = terms(req.view)
     matches = []
     for row in rows:
@@ -157,7 +166,8 @@ def supporting(req, rows):
         if overlap:
             matches.append((len(overlap), row))
     best = max((n for n, _ in matches), default=0)
-    return [row for n, row in matches if n == best and n >= min(2, len(wanted))]
+    relevant = [row for n, row in matches if n == best and n >= min(2, len(wanted))]
+    return relevant + [row for row in rows if row.get("id") in graph_ids and row not in relevant]
 
 
 def conflicts(rows):

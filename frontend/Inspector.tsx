@@ -22,6 +22,13 @@ const factors = [
   ["Frequency", "frequency_score"],
 ] as const;
 
+const graphStatus = {
+  used: "Relationship evidence found",
+  no_matches: "No matching relationship evidence",
+  unavailable: "Neo4j unavailable. Used hybrid retrieval.",
+  skipped: "Query did not use relationship retrieval",
+};
+
 export default function Inspector({ trace, budget, busy, retrieve }: {
   trace: Trace | null; budget: number; busy: boolean; retrieve: (query: string) => void;
 }) {
@@ -70,6 +77,7 @@ export default function Inspector({ trace, budget, busy, retrieve }: {
                 <span className={`badge ${candidate.reason === "selected" ? "positive" : ""}`}>{candidate.reason}</span>
                 <span className="meta capitalize">{candidate.kind}</span>
               </div>
+              {candidate.graph_paths?.length ? <small>Graph evidence</small> : null}
               <p className="content-text">{candidate.content}</p>
             </div>
             <span className="candidate-score"><span className="sr-only">Score </span>{candidate.score.toFixed(3)}<ChevronDown size={16} /></span>
@@ -86,6 +94,18 @@ export default function Inspector({ trace, budget, busy, retrieve }: {
               {([["Vector cosine", candidate.cosine], ["BM25", candidate.bm25], ["Reciprocal rank fusion", candidate.rrf]] as const)
                 .map(([label, value]) => typeof value === "number" && <Stat key={label} label={label}>{value.toFixed(4)}</Stat>)}
             </dl>
+            {candidate.graph_paths?.map((path, index) => <div key={index}>
+              <strong>{path.reason}</strong>
+              <p>{path.query_clause}</p>
+              <ul>
+                {path.steps.map((step, position) => <li key={position}>
+                  {step.from} → {step.relation.replaceAll("_", " ").toLowerCase()} → {step.to}
+                  {!step.forward && <small> · traversed in reverse</small>}
+                  <br /><small>Memory {step.memory_id} · v{step.version}
+                    {step.source_message_id ? ` · Message ${step.source_message_id}` : ""}</small>
+                </li>)}
+              </ul>
+            </div>)}
           </div>
         </details>)}
       </section>
@@ -94,6 +114,9 @@ export default function Inspector({ trace, budget, busy, retrieve }: {
       <div className="panel-heading"><Layers size={18} /><h2>Token accounting</h2></div>
       {trace ? <>
         <Budget trace={trace} />
+        {trace.graph && <small>{graphStatus[trace.graph.status]}
+          {trace.graph.pending_jobs ? ` · ${trace.graph.pending_jobs} pending graph changes` : ""}
+        </small>}
         <dl className="stat-grid">
           <Stat label="Prompt input">{number.format(trace.input_tokens)}</Stat>
           <Stat label="Output reserve">{number.format(trace.output_reserve)}</Stat>

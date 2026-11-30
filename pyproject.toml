@@ -8,6 +8,8 @@ dependencies = [
  "sentence-transformers>=5,<7", "qdrant-client>=1.15,<2", "rank-bm25==0.2.2",
  "torch>=2.8", "httpx==0.28.1",
 ]
+[project.optional-dependencies]
+graph = ["neo4j==6.4.0"]
 [dependency-groups]
 dev = ["pytest>=8,<10"]
 [tool.uv]

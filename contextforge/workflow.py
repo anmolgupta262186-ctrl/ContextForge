@@ -113,6 +113,7 @@ class State(TypedDict, total=False):
     candidates: list
     prompt: list
     trace: dict
+    graph_trace: dict
     answer: str
     message_id: str
     usage: dict
@@ -128,10 +129,11 @@ class State(TypedDict, total=False):
 
 
 class Workflow:
-    def __init__(self, db, index, model, *, compression=False, agent=None):
+    def __init__(self, db, index, model, *, compression=False, agent=None, knowledge_graph=None):
         self.db, self.index = db, index
         self.compression = compression
         self.agent = agent
+        self.knowledge_graph = knowledge_graph
         self.llm = ChatOllama(
             model=model,
             temperature=0,
@@ -305,6 +307,8 @@ class Workflow:
                     ),
                 )
         self.index.reconcile()
+        if self.knowledge_graph is not None and not self.knowledge_graph.reconcile(s["workspace"]):
+            return {"warnings": [*s["warnings"], "Knowledge graph synchronization pending"]}
 
     def retrieve(self, s):
         if self.agent and (
@@ -316,10 +320,18 @@ class Workflow:
             return {"candidates": []}
         if GREETING.fullmatch(s["query"].strip()):
             return {"candidates": []}
-        return {"candidates": self.search(s, s["query"]), "searches": 1}
+        if self.knowledge_graph is None:
+            return {"candidates": self.search(s, s["query"]), "searches": 1}
+        graph_trace = {}
+        candidates = self.search(s, s["query"], graph_trace=graph_trace)
+        return {"candidates": candidates, "searches": 1, "graph_trace": graph_trace}
 
-    def search(self, s, query):
-        candidates = retrieve(self.db, self.index, s["workspace"], query, s["source"])
+    def search(self, s, query, *, graph_trace=None):
+        candidates = retrieve(
+            self.db, self.index, s["workspace"], query, s["source"],
+            graph=self.knowledge_graph if graph_trace is not None else None,
+            graph_trace=graph_trace,
+        )
         current_text = {
             normalized_content(text)
             for text in [s["query"], *(fact.content for fact in s["facts"])]
@@ -343,6 +355,10 @@ class Workflow:
             s["cap"],
             compression=self.compression,
         )
+        if self.knowledge_graph is not None:
+            trace["graph"] = s.get("graph_trace") or {
+                "status": "skipped", "queries": 0, "evidence_count": 0, "elapsed_ms": 0,
+            }
         if self.agent and s["reqs"]:
             groups = self.groups(dict(s, trace=trace))
             notes = []
@@ -440,6 +456,9 @@ class Workflow:
         unique = {}
         for row in ordered:
             existing = unique.setdefault(row["id"], row.copy())
+            if "graph_paths" in row:
+                paths = existing.get("graph_paths", [])
+                existing["graph_paths"] = paths + [path for path in row["graph_paths"] if path not in paths]
             if "temporal_matches" in row:
                 existing["temporal_matches"] = list(
                     dict.fromkeys(
