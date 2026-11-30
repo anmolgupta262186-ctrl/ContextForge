@@ -287,6 +287,16 @@ def ollama_status(client):
     return {"http_code": response.status_code, "cloud": body.get("cloud")}
 
 
+def source_revision():
+    return {
+        "product_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        "product_dirty": bool(subprocess.check_output([
+            "git", "status", "--porcelain", "--untracked-files=no", "--",
+            "backend", "contextforge", "benchmarks", "scripts/model.py", "pyproject.toml", "uv.lock",
+        ]).strip()),
+    }
+
+
 def run(args):
     raw = DATA.read_bytes()
     protocol = json.loads(raw)
@@ -303,7 +313,7 @@ def run(args):
         "cap": CAP, "window": WINDOW, "temperature": 0, "context_limit": LIMIT,
         "output_reserve": OUTPUT, "model": MODEL, "embedding_revision": MODEL_REVISION,
         "agent_limits": AgentLimits().model_dump(), "python": platform.python_version(),
-        "product_commit": subprocess.check_output(["git", "rev-parse", "8a897cb"], text=True).strip(),
+        **source_revision(),
         "execution": "Phase order retrieval then live. Rotate arms left by case index per phase.",
         "rows": rows, "setup": setup,
     }
@@ -359,6 +369,7 @@ def run(args):
 
 
 def equal_budget(output):
+    revision = source_revision()
     raw = DATA.read_bytes()
     protocol = json.loads(raw)
     clock = datetime.fromisoformat(protocol["clock"])
@@ -400,6 +411,7 @@ def equal_budget(output):
         finally:
             index.client.close()
     output.write_text(json.dumps({
+        **revision,
         "dataset_sha256": hashlib.sha256(raw).hexdigest(), "k": K, "evidence_budget": BUDGET,
         "recent_turns": 0, "provider_calls": 0, "rows": rows,
     }, indent=2) + "\n")
@@ -407,6 +419,7 @@ def equal_budget(output):
 
 
 def stress(output):
+    revision = source_revision()
     raw = STRESS_FIXTURE.read_bytes()
     random_seed = json.loads(raw)["seed"]
     rng = random.Random(random_seed)
@@ -416,7 +429,7 @@ def stress(output):
     ]
     result = measure_scale(corpus, rng.sample(range(10000), 20), seed, percentile)
     output.write_text(json.dumps(dict(
-        result, suite="final-stress-10k", flags=dict(zip(FLAGS, CONFIGS["default"], strict=True)),
+        result, **revision, suite="final-stress-10k", flags=dict(zip(FLAGS, CONFIGS["default"], strict=True)),
         seed=random_seed, corpus_sha256=hashlib.sha256("\n".join(corpus).encode()).hexdigest(),
         fixture_sha256=hashlib.sha256(raw).hexdigest(), embedding_revision=MODEL_REVISION,
         k=K, fixed_packing_budget=BUDGET, provider_calls=0,
@@ -434,6 +447,8 @@ if __name__ == "__main__":
     parser.add_argument("--neo4j-pid", type=int)
     parser.add_argument("--output", required=True, type=Path)
     arguments = parser.parse_args()
+    if arguments.output.exists() or arguments.output.is_symlink():
+        parser.error(f"output already exists: {arguments.output}")
     if arguments.stress:
         stress(arguments.output)
     elif arguments.equal:

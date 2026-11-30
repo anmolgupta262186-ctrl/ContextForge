@@ -2,6 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/env.sh
+if [[ ! -x .venv/bin/uvicorn ]]; then
+    echo "Set up the locked Python environment using README.md before starting ContextForge." >&2
+    exit 1
+fi
 umask 077
 mkdir -p .local
 if [[ -z "${CONTEXTFORGE_TOKEN:-}" ]]; then

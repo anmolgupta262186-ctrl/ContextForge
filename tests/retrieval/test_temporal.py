@@ -137,3 +137,28 @@ def test_no_substitution_for_missing_compound_period(store):
     result, = selected(database, index, query)
     assert result["id"] == new["id"] and old["id"] != result["id"]
     assert result["temporal_matches"] == ["what do I prefer now?"]
+
+
+@pytest.mark.parametrize("query", [
+    "Which lens did I use for the microscope?",
+    "What was my microscope lens?",
+])
+def test_ordinary_past_tense_keeps_undated_evidence(store, query):
+    database, index = store
+    with database.connect() as db:
+        active = create(db, "alice", fact("My microscope lens is fluorite.", attribute="microscope lens"))
+        closed = create(db, "alice", fact(
+            "My microscope lens was quartz.", attribute="microscope lens", valid_from=JAN, valid_until=FEB,
+        ))
+    index.reconcile()
+    assert [row["id"] for row in selected(database, index, query)] == [active["id"]]
+    assert [row["id"] for row in selected(
+        database, index, "Which microscope lens did I use previously?",
+    )] == [closed["id"]]
+    assert [row["id"] for row in selected(
+        database, index, "Which microscope lens did I use in January 2025?",
+    )] == [closed["id"]]
+
+
+def test_multiple_month_constraints_in_one_clause_are_unresolved():
+    assert query_period("Which microscope lens did I use in January or in March?").mode == "unresolved"

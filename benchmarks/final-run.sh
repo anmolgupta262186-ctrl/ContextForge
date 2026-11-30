@@ -1,9 +1,28 @@
 #!/usr/bin/env bash
-# Run from the repository root using the existing, project-local Neo4j distribution.
+# Use a project-local Neo4j distribution and write new results to a scratch path.
 set -euo pipefail
+if [[ $# -lt 1 || $# -gt 2 || ( $# -eq 2 && $2 != --retrieval-only ) ]]; then
+    echo "Usage: $0 OUTPUT [--retrieval-only]" >&2
+    exit 2
+fi
+output=$1
+if [[ -e $output || -L $output ]]; then
+    echo "Output already exists: $output" >&2
+    exit 2
+fi
+output=$(realpath -m -- "$output")
+if [[ ! -d $(dirname -- "$output") ]]; then
+    echo "Create the output directory first: $(dirname -- "$output")" >&2
+    exit 2
+fi
+cd "$(dirname "$0")/.."
+source scripts/env.sh
 neo_home=${CONTEXTFORGE_FINAL_NEO4J_HOME:-"$PWD/.local/neo4j-dist/neo4j-community-5.26.34"}
 java_home=${CONTEXTFORGE_FINAL_JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}
-output=${1:-benchmarks/results/final-v1.json}
+if [[ ! -x $neo_home/bin/neo4j || ! -x $neo_home/bin/neo4j-admin || ! -x $java_home/bin/java ]]; then
+    echo "Set CONTEXTFORGE_FINAL_NEO4J_HOME and CONTEXTFORGE_FINAL_JAVA_HOME to installed runtimes." >&2
+    exit 2
+fi
 mode=(--live)
 if [[ ${2:-} == --retrieval-only ]]; then mode=(); fi
 work=$(mktemp -d)
@@ -54,5 +73,4 @@ if [[ -z ${server_pid:-} ]]; then
     echo "Could not identify the disposable Neo4j process" >&2
     exit 1
 fi
-source scripts/env.sh
 HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m benchmarks.final "${mode[@]}" --neo4j-pid "$server_pid" --output "$output"

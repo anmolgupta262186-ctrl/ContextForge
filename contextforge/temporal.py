@@ -23,9 +23,11 @@ VAGUE = re.compile(
     r"(?:\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?|\d{4}-\d{1,2}(?:-\d{1,2})?)\b",
     re.I,
 )
+HISTORICAL_CUE = r"\b(?:used to|formerly|previously|no longer|anymore)\b"
+PAST_QUERY = re.compile(HISTORICAL_CUE, re.I)
 PAST = re.compile(
-    r"\b(?:used to|formerly|previously|no longer|anymore|was my|were my"
-    r"|did i (?:prefer|like|use|live|work|want|plan|study))\b", re.I
+    HISTORICAL_CUE + r"|\b(?:was my|were my|did i (?:prefer|like|use|live|work|want|plan|study))\b",
+    re.I,
 )
 CHANGE = re.compile(
     r"\b(?:i|we)\s+(?:have\s+)?(?:switched|changed|moved)\b"
@@ -142,12 +144,12 @@ def query_period(text):
         return period
     if VAGUE.search(text):
         return Period("unresolved")
-    month = MONTH_ONLY.search(text)
-    if month and month[0].split()[0].lower() in ("in", "during", "on"):
-        return Period("month", month=MONTHS[month[1].lower()])
-    if month:
+    months = list(MONTH_ONLY.finditer(text))
+    if len(months) == 1 and months[0][0].split()[0].lower() in ("in", "during", "on"):
+        return Period("month", month=MONTHS[months[0][1].lower()])
+    if months:
         return Period("unresolved")
-    if PAST.search(text):
+    if PAST_QUERY.search(text):
         return Period("past")
     return Period()
 
