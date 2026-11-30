@@ -1,5 +1,7 @@
 import json
+from time import perf_counter
 
+from .compression import compress, evidence_size
 from .memory import normalized_content
 
 SYSTEM = (
@@ -32,7 +34,7 @@ def estimate(prompt):
     return 64 + sum(16 + len(text.encode()) for _, text in prompt)
 
 
-def pack(query, history, candidates, cap, fixed_budget=False):
+def pack(query, history, candidates, cap, fixed_budget=False, *, compression=False):
     words = len(query.split())
     adaptive = 4096 if words > 80 else 2048 if words > 25 else 512 if words > 5 else 256
     history = list(history)
@@ -43,25 +45,40 @@ def pack(query, history, candidates, cap, fixed_budget=False):
     if budget < 0:
         raise ValueError("Question exceeds model context capacity")
     selected, trace, seen = [], [], set()
+    compression_seconds = 0.0
+    compressed_records = saved_tokens = 0
     for candidate in candidates:
         reason = candidate["reason"]
         if reason == "candidate":
             normalized = normalized_content(candidate["content"])
             if normalized in seen:
                 reason = "duplicate"
-            elif (
-                estimate(messages(query, history, [*selected, candidate])) - base
-                > budget
-            ):
-                reason = "budget"
             else:
-                reason = "selected"
-                seen.add(normalized)
-                selected.append(candidate)
+                evidence = candidate
+                if compression:
+                    started = perf_counter()
+                    content = compress(candidate["content"])
+                    saved = 0
+                    if content != candidate["content"]:
+                        saved = evidence_size(candidate["content"]) - evidence_size(content)
+                        evidence = dict(
+                            candidate, content=content, compression_saved_tokens=saved
+                        )
+                    compression_seconds += perf_counter() - started
+                if estimate(messages(query, history, [*selected, evidence])) - base > budget:
+                    reason = "budget"
+                else:
+                    reason = "selected"
+                    seen.add(normalized)
+                    selected.append(evidence)
+                    if evidence is not candidate:
+                        compressed_records += 1
+                        saved_tokens += saved
+                        candidate = evidence
         trace.append(dict(candidate, reason=reason))
     prompt = messages(query, history, selected)
     count = estimate(prompt)
-    return prompt, {
+    result = {
         "candidates": trace,
         "selected": [r["id"] for r in selected],
         "budget": budget,
@@ -71,3 +88,13 @@ def pack(query, history, candidates, cap, fixed_budget=False):
         "limit": LIMIT,
         "count_method": "conservative UTF-8 byte estimate",
     }
+    if compression:
+        result["compression"] = {
+            "records": compressed_records,
+            "saved_evidence_tokens": saved_tokens,
+            "seconds": compression_seconds,
+            "llm_calls": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+        }
+    return prompt, result

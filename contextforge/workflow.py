@@ -104,8 +104,9 @@ class State(TypedDict, total=False):
 
 
 class Workflow:
-    def __init__(self, db, index, model):
+    def __init__(self, db, index, model, *, compression=False):
         self.db, self.index = db, index
+        self.compression = compression
         self.llm = ChatOllama(
             model=model,
             temperature=0,
@@ -259,7 +260,11 @@ class Workflow:
                 (s["workspace"], s["conversation"], s["source"]),
             ).fetchall()
         prompt, trace = pack(
-            s["query"], [dict(r) for r in reversed(history)], s["candidates"], s["cap"]
+            s["query"],
+            [dict(r) for r in reversed(history)],
+            s["candidates"],
+            s["cap"],
+            compression=self.compression,
         )
         return {"prompt": prompt, "trace": trace}
 

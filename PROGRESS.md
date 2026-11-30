@@ -208,3 +208,26 @@ The paired offline benchmark matched all ranked and packed IDs and recovered all
 | `git diff --check` and comparison against the starting checkpoint | Passed. Original and expanded datasets, archived reports and frontend sources matched the starting checkpoint. |
 
 Migration and benchmarking were validated with disposable storage. Existing user data was not opened by the benchmark.
+
+## 2026-11-30 · Milestone 2A · Intelligent context compression
+
+Chat and context inspection can now opt in with `CONTEXTFORGE_COMPRESSION=1`. The optimizer uses a shorter verbatim passage only when it can reconstruct the complete original from exact copies and the estimated saving meets the threshold. Unique or ambiguous prose falls back to the original. Packing retains the existing rank order and budget checks. The prompt still delimits all memory evidence as untrusted JSON. SQLite records, revision provenance and Qdrant vectors continue to use original content. Compression runs per request with no cache or durable copy.
+
+Ran `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m benchmarks.compression_dev` after sourcing `scripts/env.sh`. It compared the full workflow with compression off and on using local Ollama `llama3.2:3b` at temperature 0 and real MiniLM. Four new development questions ran in disposable storage with alternating order, fresh conversations and reset retrieval counts. The independent labels covered a numerical capacity and date, negated and conditional preferences, compound recall across records, and a unique record with two ranges. Existing development and held-out datasets and archived results were untouched.
+
+| Measurement | Compression off | Compression on |
+| --- | ---: | ---: |
+| Ollama generation input tokens | 950 | 855 |
+| Ollama generation output tokens | 64 | 65 |
+| Conservative prompt estimates, summed | 4,598 | 4,177 |
+| Strict answer correctness | 3/4 | 3/4 |
+| Expected passages retained verbatim | 5/5 | 5/5 |
+| Total workflow wall time | 18.732 s | 10.257 s |
+| Compression processing time | 0 ms | 0.106 ms |
+| Added compression calls and input/output tokens | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Each mode made four generation calls and zero extraction calls. The eligible pairs saved 28, 32 and 35 provider input tokens. The unique sensor record stayed intact and both answers omitted its wet-weather range. The first baseline turn took 10.812 s, so aggregate elapsed time is sensitive to model warmup and cache state. The 10.0% reduction measures this small synthetic set deliberately containing repeated passages. The sample does not establish a general savings rate or answer-quality equivalence, so compression remains disabled by default.
+
+`HF_HUB_OFFLINE=1 python -m scripts.retrieval_check` passed with real MiniLM. Regression coverage checks negligible and unproven reductions, numerical and negation differences, exact prompt-budget accounting, preserved provenance and untrusted evidence boundaries, and authoritative API edits and deletion across workspace scopes. `git diff --check` passed.
+
+The full regression command `HF_HUB_OFFLINE=1 CONTEXTFORGE_LIVE_TEST=1 python -m pytest -q` passed all 47 tests in 48.06 s, including the existing Ollama restart-and-recall test. Restricted test attempts stalled at the API worker handoff. The passing run used host access.

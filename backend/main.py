@@ -32,7 +32,10 @@ async def lifespan(app):
     index = Index(directory, database)
     app.state.db, app.state.index = database, index
     app.state.model = os.getenv("CONTEXTFORGE_MODEL", "llama3.2:3b")
-    app.state.workflow = Workflow(database, index, app.state.model)
+    app.state.compression = os.getenv("CONTEXTFORGE_COMPRESSION", "0") == "1"
+    app.state.workflow = Workflow(
+        database, index, app.state.model, compression=app.state.compression
+    )
     app.state.jobs = Lock()
     with database.connect() as db:
         for workspace in app.state.sessions.workspaces:
@@ -277,7 +280,10 @@ def inspect(body: Inspect, w=Depends(scope)):
                 "SELECT count(*) FROM index_jobs WHERE workspace=?", (w,)
             ).fetchone()[0]
         return dict(
-            pack(body.query, [], candidates, body.budget)[1], pending_index_jobs=lag
+            pack(
+                body.query, [], candidates, body.budget, compression=app.state.compression
+            )[1],
+            pending_index_jobs=lag,
         )
 
 
@@ -291,7 +297,12 @@ def chat(body: Chat, w=Depends(scope)):
             workflow = (
                 app.state.workflow
                 if model == app.state.model
-                else Workflow(app.state.db, app.state.index, model)
+                else Workflow(
+                    app.state.db,
+                    app.state.index,
+                    model,
+                    compression=app.state.compression,
+                )
             )
             state = workflow.graph.invoke(
                 {
