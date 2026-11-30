@@ -1,0 +1,2699 @@
+{
+  "dataset_sha256": "147da873ee9227785495bd35af32cfd120b28275035f5f758b8a876781152fc2",
+  "k": 10,
+  "evidence_budget": 512,
+  "recent_turns": 0,
+  "provider_calls": 0,
+  "rows": [
+    {
+      "case": "sundry",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d04",
+        "d13",
+        "d07",
+        "d00",
+        "d10",
+        "d06",
+        "d09",
+        "d11"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d04",
+        "d13",
+        "d07"
+      ],
+      "estimated_input": 1287,
+      "retrieval_seconds": 0.008152077996783191,
+      "packing_seconds": 0.00044804099889006466
+    },
+    {
+      "case": "sundry",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d04",
+        "d13",
+        "d07",
+        "d00",
+        "d10",
+        "d06",
+        "d09",
+        "d11"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d04",
+        "d13",
+        "d07"
+      ],
+      "estimated_input": 1287,
+      "retrieval_seconds": 0.008204207999369828,
+      "packing_seconds": 0.00034002199754468165
+    },
+    {
+      "case": "sundry",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [],
+      "packed": [],
+      "estimated_input": 991,
+      "retrieval_seconds": 0.0007387590012513101,
+      "packing_seconds": 5.888699888600968e-05
+    },
+    {
+      "case": "sundry",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d04"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d04"
+      ],
+      "estimated_input": 1087,
+      "retrieval_seconds": 0.008151445003022673,
+      "packing_seconds": 0.00013746799959335476
+    },
+    {
+      "case": "binding",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d11",
+        "d07",
+        "d12",
+        "d00",
+        "d04",
+        "d02",
+        "d10",
+        "d13"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d11",
+        "d07",
+        "d12"
+      ],
+      "estimated_input": 1256,
+      "retrieval_seconds": 0.008637357997940853,
+      "packing_seconds": 0.00035102800029562786
+    },
+    {
+      "case": "binding",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [],
+      "packed": [],
+      "estimated_input": 989,
+      "retrieval_seconds": 0.0006177100003696978,
+      "packing_seconds": 4.821900074603036e-05
+    },
+    {
+      "case": "binding",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 975,
+      "retrieval_seconds": 0.008333465000760043,
+      "packing_seconds": 7.897999967099167e-05
+    },
+    {
+      "case": "binding",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d11",
+        "d07",
+        "d12",
+        "d00",
+        "d04",
+        "d02",
+        "d10",
+        "d13"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d11",
+        "d07",
+        "d12"
+      ],
+      "estimated_input": 1256,
+      "retrieval_seconds": 0.007862712001951877,
+      "packing_seconds": 0.00033750700094969943
+    },
+    {
+      "case": "berm",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a"
+      ],
+      "packed": [
+        "a"
+      ],
+      "estimated_input": 968,
+      "retrieval_seconds": 0.009042394001880893,
+      "packing_seconds": 0.00011336699753883295
+    },
+    {
+      "case": "berm",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a"
+      ],
+      "packed": [
+        "a"
+      ],
+      "estimated_input": 968,
+      "retrieval_seconds": 0.008448119999229675,
+      "packing_seconds": 6.503800250357017e-05
+    },
+    {
+      "case": "berm",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d11",
+        "d05",
+        "d07",
+        "d10",
+        "d08",
+        "d09",
+        "d13",
+        "d04"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d11",
+        "d05",
+        "d07"
+      ],
+      "estimated_input": 1287,
+      "retrieval_seconds": 0.008379928000067594,
+      "packing_seconds": 0.0003399599991098512
+    },
+    {
+      "case": "berm",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d11",
+        "d05",
+        "d07",
+        "d10",
+        "d08",
+        "d09",
+        "d13",
+        "d04"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d11",
+        "d05",
+        "d07"
+      ],
+      "estimated_input": 1287,
+      "retrieval_seconds": 0.00839311899835593,
+      "packing_seconds": 0.00033245400118175894
+    },
+    {
+      "case": "blueprint",
+      "config": "default_temporal_off",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "c",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "c"
+      ],
+      "estimated_input": 1022,
+      "retrieval_seconds": 0.017941284997505136,
+      "packing_seconds": 0.00014612299855798483
+    },
+    {
+      "case": "blueprint",
+      "config": "semantic_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "c",
+        "d08",
+        "d02",
+        "d06",
+        "d09",
+        "d03",
+        "d05",
+        "d07"
+      ],
+      "packed": [
+        "a",
+        "b"
+      ],
+      "estimated_input": 1353,
+      "retrieval_seconds": 0.009656082998844795,
+      "packing_seconds": 0.0003941710019716993
+    },
+    {
+      "case": "blueprint",
+      "config": "hybrid_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "c",
+        "d08",
+        "d02",
+        "d06",
+        "d09",
+        "d03",
+        "d05",
+        "d07"
+      ],
+      "packed": [
+        "a",
+        "b"
+      ],
+      "estimated_input": 1353,
+      "retrieval_seconds": 0.009778110001207097,
+      "packing_seconds": 0.0003683399991132319
+    },
+    {
+      "case": "blueprint",
+      "config": "default",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "c",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "c"
+      ],
+      "estimated_input": 1022,
+      "retrieval_seconds": 0.01699014400219312,
+      "packing_seconds": 0.0002004020025196951
+    },
+    {
+      "case": "apron",
+      "config": "semantic_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a",
+        "c",
+        "d13",
+        "d02",
+        "d12",
+        "d04",
+        "d00",
+        "d06",
+        "d07"
+      ],
+      "packed": [
+        "b",
+        "a",
+        "c",
+        "d13",
+        "d02",
+        "d12"
+      ],
+      "estimated_input": 1324,
+      "retrieval_seconds": 0.009351859000162221,
+      "packing_seconds": 0.0003680500012706034
+    },
+    {
+      "case": "apron",
+      "config": "hybrid_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a",
+        "c",
+        "d13",
+        "d02",
+        "d12",
+        "d04",
+        "d00",
+        "d06",
+        "d07"
+      ],
+      "packed": [
+        "b",
+        "a",
+        "c",
+        "d13",
+        "d02",
+        "d12"
+      ],
+      "estimated_input": 1324,
+      "retrieval_seconds": 0.00916520100145135,
+      "packing_seconds": 0.00034178699934273027
+    },
+    {
+      "case": "apron",
+      "config": "default",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "c",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "c",
+        "a"
+      ],
+      "estimated_input": 1033,
+      "retrieval_seconds": 0.015255720001732698,
+      "packing_seconds": 0.0002039419996435754
+    },
+    {
+      "case": "apron",
+      "config": "default_temporal_off",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "c",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "c",
+        "a"
+      ],
+      "estimated_input": 1033,
+      "retrieval_seconds": 0.014953741996578174,
+      "packing_seconds": 0.00010385000132373534
+    },
+    {
+      "case": "hinge",
+      "config": "hybrid_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a",
+        "c",
+        "d06",
+        "d08",
+        "d04",
+        "d02",
+        "d01",
+        "d03",
+        "d13"
+      ],
+      "packed": [
+        "b",
+        "a",
+        "c",
+        "d06",
+        "d08",
+        "d04"
+      ],
+      "estimated_input": 1301,
+      "retrieval_seconds": 0.0095481970020046,
+      "packing_seconds": 0.00038795799991930835
+    },
+    {
+      "case": "hinge",
+      "config": "default",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "c",
+        "b",
+        "a"
+      ],
+      "packed": [
+        "c",
+        "b",
+        "a"
+      ],
+      "estimated_input": 1027,
+      "retrieval_seconds": 0.016801730998849962,
+      "packing_seconds": 0.00017900400052894838
+    },
+    {
+      "case": "hinge",
+      "config": "default_temporal_off",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "c",
+        "b",
+        "a"
+      ],
+      "packed": [
+        "c",
+        "b",
+        "a"
+      ],
+      "estimated_input": 1027,
+      "retrieval_seconds": 0.01650370599963935,
+      "packing_seconds": 9.873299859464169e-05
+    },
+    {
+      "case": "hinge",
+      "config": "semantic_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a",
+        "c",
+        "d06",
+        "d08",
+        "d04",
+        "d02",
+        "d01",
+        "d03",
+        "d13"
+      ],
+      "packed": [
+        "b",
+        "a",
+        "c",
+        "d06",
+        "d08",
+        "d04"
+      ],
+      "estimated_input": 1301,
+      "retrieval_seconds": 0.009281512000598013,
+      "packing_seconds": 0.0005732569989049807
+    },
+    {
+      "case": "roost",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a"
+      ],
+      "packed": [
+        "a"
+      ],
+      "estimated_input": 1290,
+      "retrieval_seconds": 0.008291721998830326,
+      "packing_seconds": 0.00017185099932248704
+    },
+    {
+      "case": "roost",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b"
+      ],
+      "packed": [
+        "b"
+      ],
+      "estimated_input": 961,
+      "retrieval_seconds": 0.00864658399950713,
+      "packing_seconds": 7.047799954307266e-05
+    },
+    {
+      "case": "roost",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b",
+        "d10",
+        "d13",
+        "d08",
+        "d07",
+        "d05",
+        "d00",
+        "d12",
+        "d04",
+        "d11"
+      ],
+      "packed": [
+        "b",
+        "d10",
+        "d13",
+        "d08",
+        "d07"
+      ],
+      "estimated_input": 1334,
+      "retrieval_seconds": 0.008412417999352328,
+      "packing_seconds": 0.0003936419998353813
+    },
+    {
+      "case": "roost",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b",
+        "d10",
+        "d13",
+        "d08",
+        "d07",
+        "d05",
+        "d00",
+        "d12",
+        "d04",
+        "d11"
+      ],
+      "packed": [
+        "b",
+        "d10",
+        "d13",
+        "d08",
+        "d07"
+      ],
+      "estimated_input": 1334,
+      "retrieval_seconds": 0.008830589002172928,
+      "packing_seconds": 0.00045433600098476745
+    },
+    {
+      "case": "cart",
+      "config": "default_temporal_off",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b"
+      ],
+      "packed": [
+        "b"
+      ],
+      "estimated_input": 981,
+      "retrieval_seconds": 0.0171927900009905,
+      "packing_seconds": 9.418199988431297e-05
+    },
+    {
+      "case": "cart",
+      "config": "semantic_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "d00",
+        "d06",
+        "d04",
+        "d12",
+        "d03",
+        "d02",
+        "d13",
+        "d11",
+        "d10"
+      ],
+      "packed": [
+        "b",
+        "d00",
+        "d06",
+        "d04",
+        "d12"
+      ],
+      "estimated_input": 1368,
+      "retrieval_seconds": 0.009951328000170179,
+      "packing_seconds": 0.00036315799661679193
+    },
+    {
+      "case": "cart",
+      "config": "hybrid_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "d00",
+        "d06",
+        "d04",
+        "d12",
+        "d03",
+        "d02",
+        "d13",
+        "d11",
+        "d10"
+      ],
+      "packed": [
+        "b",
+        "d00",
+        "d06",
+        "d04",
+        "d12"
+      ],
+      "estimated_input": 1368,
+      "retrieval_seconds": 0.009872104001260595,
+      "packing_seconds": 0.0003959460009355098
+    },
+    {
+      "case": "cart",
+      "config": "default",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "b"
+      ],
+      "packed": [
+        "a",
+        "b"
+      ],
+      "estimated_input": 1521,
+      "retrieval_seconds": 0.011127868998300983,
+      "packing_seconds": 0.0001653949984756764
+    },
+    {
+      "case": "kiosk",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b",
+        "d05",
+        "d07",
+        "d03",
+        "d10",
+        "d11",
+        "d08",
+        "d06",
+        "d13",
+        "d01"
+      ],
+      "packed": [
+        "b",
+        "d05",
+        "d07",
+        "d03",
+        "d10"
+      ],
+      "estimated_input": 1314,
+      "retrieval_seconds": 0.008844705000228714,
+      "packing_seconds": 0.0003245740008424036
+    },
+    {
+      "case": "kiosk",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b",
+        "d05",
+        "d07",
+        "d03",
+        "d10",
+        "d11",
+        "d08",
+        "d06",
+        "d13",
+        "d01"
+      ],
+      "packed": [
+        "b",
+        "d05",
+        "d07",
+        "d03",
+        "d10"
+      ],
+      "estimated_input": 1314,
+      "retrieval_seconds": 0.008660578998387791,
+      "packing_seconds": 0.000314113000058569
+    },
+    {
+      "case": "kiosk",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a"
+      ],
+      "packed": [
+        "a"
+      ],
+      "estimated_input": 1288,
+      "retrieval_seconds": 0.008958248999988427,
+      "packing_seconds": 0.00011477899897727184
+    },
+    {
+      "case": "kiosk",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b"
+      ],
+      "packed": [
+        "b"
+      ],
+      "estimated_input": 946,
+      "retrieval_seconds": 0.008968237998487893,
+      "packing_seconds": 6.169599873828702e-05
+    },
+    {
+      "case": "porridge",
+      "config": "hybrid_rag",
+      "gold": [
+        "b"
+      ],
+      "top_at_k": [
+        "c",
+        "b",
+        "d12",
+        "d07",
+        "d01",
+        "d06",
+        "d02",
+        "d03",
+        "d13",
+        "d11"
+      ],
+      "packed": [
+        "c",
+        "b",
+        "d12",
+        "d07",
+        "d01"
+      ],
+      "estimated_input": 1291,
+      "retrieval_seconds": 0.008948533999500796,
+      "packing_seconds": 0.00034614900141605176
+    },
+    {
+      "case": "porridge",
+      "config": "default",
+      "gold": [
+        "b"
+      ],
+      "top_at_k": [
+        "b"
+      ],
+      "packed": [
+        "b"
+      ],
+      "estimated_input": 949,
+      "retrieval_seconds": 0.009139203000813723,
+      "packing_seconds": 0.00011090999760199338
+    },
+    {
+      "case": "porridge",
+      "config": "default_temporal_off",
+      "gold": [
+        "b"
+      ],
+      "top_at_k": [
+        "c",
+        "b"
+      ],
+      "packed": [
+        "c",
+        "b"
+      ],
+      "estimated_input": 1016,
+      "retrieval_seconds": 0.009039582997502293,
+      "packing_seconds": 9.872800001176074e-05
+    },
+    {
+      "case": "porridge",
+      "config": "semantic_rag",
+      "gold": [
+        "b"
+      ],
+      "top_at_k": [
+        "c",
+        "b",
+        "d12",
+        "d07",
+        "d01",
+        "d06",
+        "d02",
+        "d03",
+        "d13",
+        "d11"
+      ],
+      "packed": [
+        "c",
+        "b",
+        "d12",
+        "d07",
+        "d01"
+      ],
+      "estimated_input": 1291,
+      "retrieval_seconds": 0.008797770999080967,
+      "packing_seconds": 0.00046471400128211826
+    },
+    {
+      "case": "slate",
+      "config": "default",
+      "gold": [
+        "b"
+      ],
+      "top_at_k": [
+        "b"
+      ],
+      "packed": [
+        "b"
+      ],
+      "estimated_input": 949,
+      "retrieval_seconds": 0.009042949001013767,
+      "packing_seconds": 0.00010878400280489586
+    },
+    {
+      "case": "slate",
+      "config": "default_temporal_off",
+      "gold": [
+        "b"
+      ],
+      "top_at_k": [
+        "b"
+      ],
+      "packed": [
+        "b"
+      ],
+      "estimated_input": 949,
+      "retrieval_seconds": 0.009323087000666419,
+      "packing_seconds": 8.479299867758527e-05
+    },
+    {
+      "case": "slate",
+      "config": "semantic_rag",
+      "gold": [
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "d04",
+        "d03",
+        "d13",
+        "d11",
+        "d00",
+        "d10",
+        "d08",
+        "d01",
+        "d02"
+      ],
+      "packed": [
+        "b",
+        "d04",
+        "d03",
+        "d13",
+        "d11"
+      ],
+      "estimated_input": 1327,
+      "retrieval_seconds": 0.009027435000461992,
+      "packing_seconds": 0.0003332289998070337
+    },
+    {
+      "case": "slate",
+      "config": "hybrid_rag",
+      "gold": [
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "d04",
+        "d03",
+        "d13",
+        "d11",
+        "d00",
+        "d10",
+        "d08",
+        "d01",
+        "d02"
+      ],
+      "packed": [
+        "b",
+        "d04",
+        "d03",
+        "d13",
+        "d11"
+      ],
+      "estimated_input": 1327,
+      "retrieval_seconds": 0.009068120001757052,
+      "packing_seconds": 0.0003826789979939349
+    },
+    {
+      "case": "gaiter",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b"
+      ],
+      "packed": [
+        "b"
+      ],
+      "estimated_input": 946,
+      "retrieval_seconds": 0.009544437001750339,
+      "packing_seconds": 6.66960004309658e-05
+    },
+    {
+      "case": "gaiter",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b",
+        "d12",
+        "d13",
+        "d05",
+        "d07",
+        "d00",
+        "d03",
+        "d10",
+        "d11",
+        "d02"
+      ],
+      "packed": [
+        "b",
+        "d12",
+        "d13",
+        "d05",
+        "d07"
+      ],
+      "estimated_input": 1320,
+      "retrieval_seconds": 0.008686536999448435,
+      "packing_seconds": 0.00033633999919402413
+    },
+    {
+      "case": "gaiter",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b",
+        "d12",
+        "d13",
+        "d05",
+        "d07",
+        "d00",
+        "d03",
+        "d10",
+        "d11",
+        "d02"
+      ],
+      "packed": [
+        "b",
+        "d12",
+        "d13",
+        "d05",
+        "d07"
+      ],
+      "estimated_input": 1320,
+      "retrieval_seconds": 0.009313823000411503,
+      "packing_seconds": 0.0003075829990848433
+    },
+    {
+      "case": "gaiter",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a"
+      ],
+      "packed": [
+        "a"
+      ],
+      "estimated_input": 1268,
+      "retrieval_seconds": 0.00890225500188535,
+      "packing_seconds": 0.00010193100024480373
+    },
+    {
+      "case": "observatory",
+      "config": "semantic_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "c",
+        "b",
+        "d08",
+        "d10",
+        "d22",
+        "d00",
+        "d12",
+        "d18",
+        "d20"
+      ],
+      "packed": [
+        "a",
+        "c",
+        "b",
+        "d08",
+        "d10",
+        "d22",
+        "d00",
+        "d12",
+        "d18",
+        "d20"
+      ],
+      "estimated_input": 1308,
+      "retrieval_seconds": 0.009446191001188708,
+      "packing_seconds": 0.00038224200034164824
+    },
+    {
+      "case": "observatory",
+      "config": "hybrid_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "c",
+        "d10",
+        "d12",
+        "d22",
+        "d00",
+        "d30",
+        "d20",
+        "d08",
+        "d14"
+      ],
+      "packed": [
+        "a",
+        "c",
+        "d10",
+        "d12",
+        "d22",
+        "d00",
+        "d30",
+        "d20",
+        "d08",
+        "d14"
+      ],
+      "estimated_input": 1311,
+      "retrieval_seconds": 0.009842364001087844,
+      "packing_seconds": 0.00041881400102283806
+    },
+    {
+      "case": "observatory",
+      "config": "default",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "d30",
+        "d22",
+        "c",
+        "a",
+        "d10",
+        "d12",
+        "d28",
+        "d20",
+        "d24",
+        "d18"
+      ],
+      "packed": [
+        "d30",
+        "d22",
+        "c",
+        "a",
+        "d10",
+        "d12",
+        "d28",
+        "d20",
+        "d24",
+        "d18"
+      ],
+      "estimated_input": 1315,
+      "retrieval_seconds": 0.010056948001874844,
+      "packing_seconds": 0.000585711000894662
+    },
+    {
+      "case": "observatory",
+      "config": "default_temporal_off",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "d30",
+        "d22",
+        "c",
+        "a",
+        "d10",
+        "d12",
+        "d28",
+        "d20",
+        "d24",
+        "d18"
+      ],
+      "packed": [
+        "d30",
+        "d22",
+        "c",
+        "a",
+        "d10",
+        "d12",
+        "d28",
+        "d20",
+        "d24",
+        "d18"
+      ],
+      "estimated_input": 1315,
+      "retrieval_seconds": 0.009787761002371553,
+      "packing_seconds": 0.0004429360014910344
+    },
+    {
+      "case": "loom",
+      "config": "hybrid_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "c",
+        "d18",
+        "d20",
+        "d08",
+        "d00",
+        "d12",
+        "d06",
+        "d22",
+        "b"
+      ],
+      "packed": [
+        "a",
+        "c",
+        "d18",
+        "d20",
+        "d08",
+        "d00",
+        "d12",
+        "d06",
+        "d22",
+        "b"
+      ],
+      "estimated_input": 1304,
+      "retrieval_seconds": 0.010322475998691516,
+      "packing_seconds": 0.00042283999937353656
+    },
+    {
+      "case": "loom",
+      "config": "default",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "d18",
+        "c",
+        "a",
+        "d20",
+        "d30",
+        "d26",
+        "d22",
+        "d24",
+        "d28",
+        "d12"
+      ],
+      "packed": [
+        "d18",
+        "c",
+        "a",
+        "d20",
+        "d30",
+        "d26",
+        "d22",
+        "d24",
+        "d28",
+        "d12"
+      ],
+      "estimated_input": 1312,
+      "retrieval_seconds": 0.010345631002564915,
+      "packing_seconds": 0.0004835460022150073
+    },
+    {
+      "case": "loom",
+      "config": "default_temporal_off",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "d18",
+        "c",
+        "a",
+        "d20",
+        "d30",
+        "d26",
+        "d22",
+        "d24",
+        "d28",
+        "d12"
+      ],
+      "packed": [
+        "d18",
+        "c",
+        "a",
+        "d20",
+        "d30",
+        "d26",
+        "d22",
+        "d24",
+        "d28",
+        "d12"
+      ],
+      "estimated_input": 1312,
+      "retrieval_seconds": 0.00987820799855399,
+      "packing_seconds": 0.0004111070011276752
+    },
+    {
+      "case": "loom",
+      "config": "semantic_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "c",
+        "d22",
+        "d18",
+        "d20",
+        "d00",
+        "d08",
+        "d30",
+        "d14",
+        "d06"
+      ],
+      "packed": [
+        "a",
+        "c",
+        "d22",
+        "d18",
+        "d20",
+        "d00",
+        "d08",
+        "d30",
+        "d14",
+        "d06"
+      ],
+      "estimated_input": 1306,
+      "retrieval_seconds": 0.009715076001157286,
+      "packing_seconds": 0.00038565200156881474
+    },
+    {
+      "case": "ore",
+      "config": "default",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "d30",
+        "c",
+        "a",
+        "d12",
+        "d10",
+        "d14",
+        "d26",
+        "d16",
+        "d22",
+        "d20"
+      ],
+      "packed": [
+        "d30",
+        "c",
+        "a",
+        "d12",
+        "d10",
+        "d14",
+        "d26",
+        "d16",
+        "d22",
+        "d20"
+      ],
+      "estimated_input": 1313,
+      "retrieval_seconds": 0.010312099999282509,
+      "packing_seconds": 0.0004559359986160416
+    },
+    {
+      "case": "ore",
+      "config": "default_temporal_off",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "d30",
+        "c",
+        "a",
+        "d12",
+        "d10",
+        "d14",
+        "d26",
+        "d16",
+        "d22",
+        "d20"
+      ],
+      "packed": [
+        "d30",
+        "c",
+        "a",
+        "d12",
+        "d10",
+        "d14",
+        "d26",
+        "d16",
+        "d22",
+        "d20"
+      ],
+      "estimated_input": 1313,
+      "retrieval_seconds": 0.010244560999126406,
+      "packing_seconds": 0.00045354599933489226
+    },
+    {
+      "case": "ore",
+      "config": "semantic_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "c",
+        "b",
+        "d",
+        "d12",
+        "d30",
+        "d14",
+        "d10",
+        "d06",
+        "d08"
+      ],
+      "packed": [
+        "a",
+        "c",
+        "b",
+        "d",
+        "d12",
+        "d30",
+        "d14",
+        "d10",
+        "d06",
+        "d08",
+        "d00"
+      ],
+      "estimated_input": 1343,
+      "retrieval_seconds": 0.010259671002131654,
+      "packing_seconds": 0.0004291000004741363
+    },
+    {
+      "case": "ore",
+      "config": "hybrid_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "c",
+        "d30",
+        "d10",
+        "d12",
+        "d14",
+        "d06",
+        "d16",
+        "b",
+        "d02"
+      ],
+      "packed": [
+        "a",
+        "c",
+        "d30",
+        "d10",
+        "d12",
+        "d14",
+        "d06",
+        "d16",
+        "b",
+        "d02",
+        "d"
+      ],
+      "estimated_input": 1345,
+      "retrieval_seconds": 0.010211873999651289,
+      "packing_seconds": 0.0004163859994150698
+    },
+    {
+      "case": "buttress",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b"
+      ],
+      "packed": [
+        "b"
+      ],
+      "estimated_input": 949,
+      "retrieval_seconds": 0.012303127998166019,
+      "packing_seconds": 0.00021068000205559656
+    },
+    {
+      "case": "buttress",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d11",
+        "d07",
+        "d13",
+        "d32",
+        "d19",
+        "d08",
+        "d31",
+        "d35"
+      ],
+      "packed": [
+        "b",
+        "d11",
+        "d07",
+        "d13",
+        "d32"
+      ],
+      "estimated_input": 1327,
+      "retrieval_seconds": 0.010354437999922084,
+      "packing_seconds": 0.0006639719977101777
+    },
+    {
+      "case": "buttress",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d11",
+        "d07",
+        "d13",
+        "d32",
+        "d19",
+        "d08",
+        "d31",
+        "d35"
+      ],
+      "packed": [
+        "b",
+        "d11",
+        "d07",
+        "d13",
+        "d32"
+      ],
+      "estimated_input": 1327,
+      "retrieval_seconds": 0.010694296997826314,
+      "packing_seconds": 0.000707576000422705
+    },
+    {
+      "case": "buttress",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b"
+      ],
+      "packed": [
+        "b"
+      ],
+      "estimated_input": 949,
+      "retrieval_seconds": 0.010761710997030605,
+      "packing_seconds": 0.0001971019992197398
+    },
+    {
+      "case": "chronometer",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d15",
+        "d24",
+        "d05",
+        "d25",
+        "d00",
+        "d33",
+        "d01",
+        "d20"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d15",
+        "d24",
+        "d05"
+      ],
+      "estimated_input": 1318,
+      "retrieval_seconds": 0.011171135000040522,
+      "packing_seconds": 0.0006262480019358918
+    },
+    {
+      "case": "chronometer",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d38",
+        "d16",
+        "d33",
+        "d22",
+        "d34",
+        "d36",
+        "d15",
+        "d21"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d38",
+        "d16",
+        "d33"
+      ],
+      "estimated_input": 1309,
+      "retrieval_seconds": 0.012342723002802813,
+      "packing_seconds": 0.0008111809984256979
+    },
+    {
+      "case": "chronometer",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "d38",
+        "a",
+        "b",
+        "d36",
+        "d33",
+        "d34",
+        "d22",
+        "d16",
+        "d21",
+        "d15"
+      ],
+      "packed": [
+        "d38",
+        "a",
+        "b",
+        "d36",
+        "d33"
+      ],
+      "estimated_input": 1309,
+      "retrieval_seconds": 0.011913504997210111,
+      "packing_seconds": 0.0009015630021167453
+    },
+    {
+      "case": "chronometer",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "d38",
+        "a",
+        "b",
+        "d36",
+        "d33",
+        "d34",
+        "d22",
+        "d16",
+        "d21",
+        "d15"
+      ],
+      "packed": [
+        "d38",
+        "a",
+        "b",
+        "d36",
+        "d33"
+      ],
+      "estimated_input": 1309,
+      "retrieval_seconds": 0.013091385997540783,
+      "packing_seconds": 0.0007724399983999319
+    },
+    {
+      "case": "rainfly",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d43",
+        "d42",
+        "d41",
+        "d34",
+        "d05",
+        "d23",
+        "d39",
+        "d26"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d43",
+        "d42",
+        "d41"
+      ],
+      "estimated_input": 1314,
+      "retrieval_seconds": 0.012772008001775248,
+      "packing_seconds": 0.0007084149983711541
+    },
+    {
+      "case": "rainfly",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b"
+      ],
+      "packed": [
+        "a",
+        "b"
+      ],
+      "estimated_input": 1029,
+      "retrieval_seconds": 0.012056720999680692,
+      "packing_seconds": 0.00013101700096740387
+    },
+    {
+      "case": "rainfly",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b"
+      ],
+      "packed": [
+        "a",
+        "b"
+      ],
+      "estimated_input": 1029,
+      "retrieval_seconds": 0.012178937999124173,
+      "packing_seconds": 9.139900066656992e-05
+    },
+    {
+      "case": "rainfly",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d43",
+        "d42",
+        "d41",
+        "d34",
+        "d05",
+        "d23",
+        "d39",
+        "d26"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d43",
+        "d42",
+        "d41"
+      ],
+      "estimated_input": 1314,
+      "retrieval_seconds": 0.011344053000357235,
+      "packing_seconds": 0.0005786280016764067
+    },
+    {
+      "case": "lacquer",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 1389,
+      "retrieval_seconds": 0.01622693299941602,
+      "packing_seconds": 0.00015801100016687997
+    },
+    {
+      "case": "lacquer",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 1026,
+      "retrieval_seconds": 0.02501717100312817,
+      "packing_seconds": 8.49819989525713e-05
+    },
+    {
+      "case": "lacquer",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d11",
+        "d08",
+        "d06",
+        "d05",
+        "d10",
+        "d12",
+        "d07",
+        "d03"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d11",
+        "d08",
+        "d06"
+      ],
+      "estimated_input": 1313,
+      "retrieval_seconds": 0.012547697999252705,
+      "packing_seconds": 0.0004920530009258073
+    },
+    {
+      "case": "lacquer",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d11",
+        "d08",
+        "d06",
+        "d05",
+        "d10",
+        "d12",
+        "d07",
+        "d03"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d11",
+        "d08",
+        "d06"
+      ],
+      "estimated_input": 1313,
+      "retrieval_seconds": 0.011745095001970185,
+      "packing_seconds": 0.00033586399877094664
+    },
+    {
+      "case": "pannier",
+      "config": "default_temporal_off",
+      "gold": [],
+      "top_at_k": [
+        "a",
+        "b",
+        "d06",
+        "d07",
+        "d04",
+        "d02"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d06",
+        "d07",
+        "d04"
+      ],
+      "estimated_input": 1265,
+      "retrieval_seconds": 0.010736432999692624,
+      "packing_seconds": 0.00016162399697350338
+    },
+    {
+      "case": "pannier",
+      "config": "semantic_rag",
+      "gold": [],
+      "top_at_k": [
+        "a",
+        "b",
+        "d02",
+        "d04",
+        "d06",
+        "d07",
+        "d13",
+        "d09",
+        "d11",
+        "d08"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d02",
+        "d04",
+        "d06"
+      ],
+      "estimated_input": 1271,
+      "retrieval_seconds": 0.011054100999899674,
+      "packing_seconds": 0.0004894150006293785
+    },
+    {
+      "case": "pannier",
+      "config": "hybrid_rag",
+      "gold": [],
+      "top_at_k": [
+        "a",
+        "b",
+        "d02",
+        "d04",
+        "d06",
+        "d07",
+        "d13",
+        "d09",
+        "d11",
+        "d08"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d02",
+        "d04",
+        "d06"
+      ],
+      "estimated_input": 1271,
+      "retrieval_seconds": 0.011046510997402947,
+      "packing_seconds": 0.00034476099972380325
+    },
+    {
+      "case": "pannier",
+      "config": "default",
+      "gold": [],
+      "top_at_k": [
+        "a",
+        "b",
+        "d06",
+        "d07",
+        "d04",
+        "d02"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d06",
+        "d07",
+        "d04"
+      ],
+      "estimated_input": 1265,
+      "retrieval_seconds": 0.010819174996868242,
+      "packing_seconds": 0.00020827700063819066
+    },
+    {
+      "case": "caliper",
+      "config": "semantic_rag",
+      "gold": [],
+      "top_at_k": [
+        "a",
+        "b",
+        "d07",
+        "d02",
+        "d10",
+        "d13",
+        "d01",
+        "d11",
+        "d00",
+        "d09"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d07",
+        "d02",
+        "d10"
+      ],
+      "estimated_input": 1258,
+      "retrieval_seconds": 0.011459123001259286,
+      "packing_seconds": 0.000341871000273386
+    },
+    {
+      "case": "caliper",
+      "config": "hybrid_rag",
+      "gold": [],
+      "top_at_k": [
+        "a",
+        "b",
+        "d07",
+        "d02",
+        "d10",
+        "d13",
+        "d01",
+        "d11",
+        "d00",
+        "d09"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d07",
+        "d02",
+        "d10"
+      ],
+      "estimated_input": 1258,
+      "retrieval_seconds": 0.011983197997324169,
+      "packing_seconds": 0.0003384219999134075
+    },
+    {
+      "case": "caliper",
+      "config": "default",
+      "gold": [],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 984,
+      "retrieval_seconds": 0.011500054999487475,
+      "packing_seconds": 0.00011239699961151928
+    },
+    {
+      "case": "caliper",
+      "config": "default_temporal_off",
+      "gold": [],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 984,
+      "retrieval_seconds": 0.011611183999775676,
+      "packing_seconds": 8.818900096230209e-05
+    },
+    {
+      "case": "mantel",
+      "config": "hybrid_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a",
+        "d07",
+        "d00",
+        "d10",
+        "d04",
+        "d13",
+        "d06",
+        "d12",
+        "d05"
+      ],
+      "packed": [
+        "b",
+        "a",
+        "d07",
+        "d00",
+        "d10"
+      ],
+      "estimated_input": 1311,
+      "retrieval_seconds": 0.012368368003080832,
+      "packing_seconds": 0.0003819579978880938
+    },
+    {
+      "case": "mantel",
+      "config": "default",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 1029,
+      "retrieval_seconds": 0.011835150002298178,
+      "packing_seconds": 0.00013241900160210207
+    },
+    {
+      "case": "mantel",
+      "config": "default_temporal_off",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 1029,
+      "retrieval_seconds": 0.012451282997062663,
+      "packing_seconds": 9.581199992680922e-05
+    },
+    {
+      "case": "mantel",
+      "config": "semantic_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d07",
+        "d00",
+        "d10",
+        "d04",
+        "d13",
+        "d06",
+        "d12",
+        "d05"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d07",
+        "d00",
+        "d10"
+      ],
+      "estimated_input": 1311,
+      "retrieval_seconds": 0.01145879600153421,
+      "packing_seconds": 0.00034341799982939847
+    },
+    {
+      "case": "keel",
+      "config": "default",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 1003,
+      "retrieval_seconds": 0.011955886999203358,
+      "packing_seconds": 0.0001379750028718263
+    },
+    {
+      "case": "keel",
+      "config": "default_temporal_off",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 1003,
+      "retrieval_seconds": 0.011621469999226974,
+      "packing_seconds": 8.21940011519473e-05
+    },
+    {
+      "case": "keel",
+      "config": "semantic_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a",
+        "d02",
+        "d07",
+        "d08",
+        "d10",
+        "d05",
+        "d04",
+        "d13",
+        "d03"
+      ],
+      "packed": [
+        "b",
+        "a",
+        "d02",
+        "d07",
+        "d08"
+      ],
+      "estimated_input": 1291,
+      "retrieval_seconds": 0.011151664999488275,
+      "packing_seconds": 0.00034205399788334034
+    },
+    {
+      "case": "keel",
+      "config": "hybrid_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a",
+        "d02",
+        "d07",
+        "d08",
+        "d10",
+        "d05",
+        "d04",
+        "d13",
+        "d03"
+      ],
+      "packed": [
+        "b",
+        "a",
+        "d02",
+        "d07",
+        "d08"
+      ],
+      "estimated_input": 1291,
+      "retrieval_seconds": 0.011773141999583459,
+      "packing_seconds": 0.0003996599989477545
+    },
+    {
+      "case": "sprocket",
+      "config": "default_temporal_off",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 1011,
+      "retrieval_seconds": 0.012582627998199314,
+      "packing_seconds": 8.263299969257787e-05
+    },
+    {
+      "case": "sprocket",
+      "config": "semantic_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d13",
+        "d09",
+        "d11",
+        "d06",
+        "d00",
+        "d08",
+        "d01",
+        "d05"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d13",
+        "d09",
+        "d11"
+      ],
+      "estimated_input": 1296,
+      "retrieval_seconds": 0.012261496001883643,
+      "packing_seconds": 0.0003526190012053121
+    },
+    {
+      "case": "sprocket",
+      "config": "hybrid_rag",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d13",
+        "d09",
+        "d11",
+        "d06",
+        "d00",
+        "d08",
+        "d01",
+        "d05"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d13",
+        "d09",
+        "d11"
+      ],
+      "estimated_input": 1296,
+      "retrieval_seconds": 0.012621115001820726,
+      "packing_seconds": 0.0003298880001239013
+    },
+    {
+      "case": "sprocket",
+      "config": "default",
+      "gold": [
+        "a",
+        "b"
+      ],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 1011,
+      "retrieval_seconds": 0.012143149997427827,
+      "packing_seconds": 0.00015537600120296702
+    },
+    {
+      "case": "vault",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "d02",
+        "d04",
+        "d08",
+        "d10",
+        "d09",
+        "d13",
+        "d00",
+        "d06",
+        "d11"
+      ],
+      "packed": [
+        "a",
+        "d02",
+        "d04",
+        "d08",
+        "d10"
+      ],
+      "estimated_input": 1323,
+      "retrieval_seconds": 0.012013495997962309,
+      "packing_seconds": 0.0003183670014550444
+    },
+    {
+      "case": "vault",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "d02",
+        "d04",
+        "d08",
+        "d10",
+        "d09",
+        "d13",
+        "d00",
+        "d06",
+        "d11"
+      ],
+      "packed": [
+        "a",
+        "d02",
+        "d04",
+        "d08",
+        "d10"
+      ],
+      "estimated_input": 1323,
+      "retrieval_seconds": 0.012747213000693591,
+      "packing_seconds": 0.0004020249980385415
+    },
+    {
+      "case": "vault",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a"
+      ],
+      "packed": [
+        "a"
+      ],
+      "estimated_input": 940,
+      "retrieval_seconds": 0.012020983998809243,
+      "packing_seconds": 0.00011971600179094821
+    },
+    {
+      "case": "vault",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a"
+      ],
+      "packed": [
+        "a"
+      ],
+      "estimated_input": 940,
+      "retrieval_seconds": 0.012467184002161957,
+      "packing_seconds": 9.733399929245934e-05
+    },
+    {
+      "case": "bushing",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "d03",
+        "d13",
+        "d08",
+        "d01",
+        "d12",
+        "d05",
+        "d00",
+        "d06",
+        "d09"
+      ],
+      "packed": [
+        "a",
+        "d03",
+        "d13",
+        "d08",
+        "d01"
+      ],
+      "estimated_input": 1303,
+      "retrieval_seconds": 0.012612327998795081,
+      "packing_seconds": 0.0003256169984524604
+    },
+    {
+      "case": "bushing",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a"
+      ],
+      "packed": [
+        "a"
+      ],
+      "estimated_input": 933,
+      "retrieval_seconds": 0.012455710999347502,
+      "packing_seconds": 0.00012186499952804297
+    },
+    {
+      "case": "bushing",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a"
+      ],
+      "packed": [
+        "a"
+      ],
+      "estimated_input": 933,
+      "retrieval_seconds": 0.01238304800062906,
+      "packing_seconds": 6.305200076894835e-05
+    },
+    {
+      "case": "bushing",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "d03",
+        "d13",
+        "d08",
+        "d01",
+        "d12",
+        "d05",
+        "d00",
+        "d06",
+        "d09"
+      ],
+      "packed": [
+        "a",
+        "d03",
+        "d13",
+        "d08",
+        "d01"
+      ],
+      "estimated_input": 1303,
+      "retrieval_seconds": 0.01174515000093379,
+      "packing_seconds": 0.0003620610004873015
+    },
+    {
+      "case": "shutter",
+      "config": "default",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 1029,
+      "retrieval_seconds": 0.01244307999877492,
+      "packing_seconds": 0.00015102999896043912
+    },
+    {
+      "case": "shutter",
+      "config": "default_temporal_off",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "b",
+        "a"
+      ],
+      "packed": [
+        "b",
+        "a"
+      ],
+      "estimated_input": 1029,
+      "retrieval_seconds": 0.012299572001211345,
+      "packing_seconds": 8.688399975653738e-05
+    },
+    {
+      "case": "shutter",
+      "config": "semantic_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d05",
+        "d01",
+        "d00",
+        "d08",
+        "d06",
+        "d02",
+        "d10",
+        "d11"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d05",
+        "d01",
+        "d00"
+      ],
+      "estimated_input": 1320,
+      "retrieval_seconds": 0.012407203998009209,
+      "packing_seconds": 0.0004044250017614104
+    },
+    {
+      "case": "shutter",
+      "config": "hybrid_rag",
+      "gold": [
+        "a"
+      ],
+      "top_at_k": [
+        "a",
+        "b",
+        "d05",
+        "d01",
+        "d00",
+        "d08",
+        "d06",
+        "d02",
+        "d10",
+        "d11"
+      ],
+      "packed": [
+        "a",
+        "b",
+        "d05",
+        "d01",
+        "d00"
+      ],
+      "estimated_input": 1320,
+      "retrieval_seconds": 0.012017814002319938,
+      "packing_seconds": 0.0003328689999761991
+    }
+  ]
+}

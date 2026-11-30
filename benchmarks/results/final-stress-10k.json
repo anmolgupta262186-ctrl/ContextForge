@@ -1,0 +1,1882 @@
+{
+  "suite": "stress-10k",
+  "fixture_version": "shipment-prefix-v1",
+  "fixture_config_sha256": "1d5588310498033028c9f891decfb34d82cf3f8a5236dd5a84052345d87129d4",
+  "corpus_sha256": "a470bbbdb58f12b9426a24319cb82f39428d1fa210cd6150cb16521ce5da1cac",
+  "seed": 37,
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_revision": "c9745ed1d9f207416be6d2e6f8de32d1f16199bf",
+  "python": "3.12.16",
+  "sqlite": "3.54.1",
+  "packages": {
+    "torch": "2.15.0+cpu",
+    "sentence-transformers": "6.3.0",
+    "qdrant-client": "1.20.0",
+    "rank-bm25": "0.2.2"
+  },
+  "k": 10,
+  "packing_budget": 512,
+  "output_reserve": 256,
+  "provider_calls": 0,
+  "failures": 0,
+  "elapsed_seconds": 54.20530391699867,
+  "record_count": 10000,
+  "rows": [
+    {
+      "query": "Where was shipment 07894 checked?",
+      "target_id": "9cbd77d6-b1c5-5fa7-b18e-05a2cc60177e",
+      "top_ids": [
+        "9cbd77d6-b1c5-5fa7-b18e-05a2cc60177e",
+        "c0e79b00-f77a-5172-8700-e8cc81ea2e34",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "bdc935ff-5149-508a-8b99-6580c32ecff0",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "475d0e63-d6fa-5b9d-92b4-caf3b1e0d9eb",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "0665b9bb-fc44-59a7-a4a6-ba74159a7023",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "4a037e53-6d1c-59b7-9bb5-db3de64b32e6"
+      ],
+      "selected_ids": [
+        "9cbd77d6-b1c5-5fa7-b18e-05a2cc60177e",
+        "c0e79b00-f77a-5172-8700-e8cc81ea2e34",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "bdc935ff-5149-508a-8b99-6580c32ecff0",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "475d0e63-d6fa-5b9d-92b4-caf3b1e0d9eb"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.3304681449990312,
+      "query_embedding_seconds": 0.009236329999112058,
+      "dense_path_seconds": 0.2193194350002159,
+      "packing_seconds": 0.0019067510002059862
+    },
+    {
+      "query": "Where was shipment 01578 checked?",
+      "target_id": "a37334c1-0a03-5283-afc9-265d8756043c",
+      "top_ids": [
+        "a37334c1-0a03-5283-afc9-265d8756043c",
+        "2cb6a114-1fbf-55f3-9d91-e2b92b19c0bb",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "8b1477e2-6837-5b97-be34-af3d119747d8",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "6c207309-3a55-5d7b-8dbb-5ff1efedccba",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "9d7cd1fd-7896-51e2-8069-b246d704e18a",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "1e5b13d1-283a-5f8f-89b0-34faac2662b2"
+      ],
+      "selected_ids": [
+        "a37334c1-0a03-5283-afc9-265d8756043c",
+        "2cb6a114-1fbf-55f3-9d91-e2b92b19c0bb",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "8b1477e2-6837-5b97-be34-af3d119747d8",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "6c207309-3a55-5d7b-8dbb-5ff1efedccba"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.20936354199875495,
+      "query_embedding_seconds": 0.009096175999729894,
+      "dense_path_seconds": 0.19314518200189923,
+      "packing_seconds": 0.0018054770007438492
+    },
+    {
+      "query": "Where was shipment 09002 checked?",
+      "target_id": "4b4d0975-b9d1-59b7-86c0-250e66a72899",
+      "top_ids": [
+        "4b4d0975-b9d1-59b7-86c0-250e66a72899",
+        "8830c1f8-d8ae-563b-9662-2c897acebcc9",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "5566cd0d-52a1-5660-a771-e9cb8312ea92",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "cd222f13-a100-50dc-87fd-74e12861ea78",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "c8929a5e-844f-503d-83c7-8d925016fb08",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "ac288b25-66a9-5a95-81b5-2b5a1e9044fd"
+      ],
+      "selected_ids": [
+        "4b4d0975-b9d1-59b7-86c0-250e66a72899",
+        "8830c1f8-d8ae-563b-9662-2c897acebcc9",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "5566cd0d-52a1-5660-a771-e9cb8312ea92",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "cd222f13-a100-50dc-87fd-74e12861ea78"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.2054916500019317,
+      "query_embedding_seconds": 0.008559850000892766,
+      "dense_path_seconds": 0.18936249800026417,
+      "packing_seconds": 0.0018151830008719116
+    },
+    {
+      "query": "Where was shipment 01543 checked?",
+      "target_id": "7aad5a3e-4765-53d1-bb0f-f011f60344ca",
+      "top_ids": [
+        "7aad5a3e-4765-53d1-bb0f-f011f60344ca",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "97a18be8-0a1e-5ab3-b233-acaad9f8b65d",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "07ad9366-9439-5517-8045-e43c934af5fc",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "08576246-f659-5363-aea5-34e88442a82f",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "9f6bb9c5-174c-5cac-9aa3-2ae18bddd5c4",
+        "00315e5d-a5c0-5140-a61b-e08dbbcecba6"
+      ],
+      "selected_ids": [
+        "7aad5a3e-4765-53d1-bb0f-f011f60344ca",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "97a18be8-0a1e-5ab3-b233-acaad9f8b65d",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "07ad9366-9439-5517-8045-e43c934af5fc",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.21275954100201488,
+      "query_embedding_seconds": 0.008605028000602033,
+      "dense_path_seconds": 0.19490284099811106,
+      "packing_seconds": 0.0018850100022973493
+    },
+    {
+      "query": "Where was shipment 02507 checked?",
+      "target_id": "739758a8-9a1e-5f5e-b1ef-65063622983d",
+      "top_ids": [
+        "739758a8-9a1e-5f5e-b1ef-65063622983d",
+        "c197d428-8044-5897-8254-0869edd7ce79",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "de6180e5-e0a7-5e0d-8bb1-6539e039e619",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "17ee5406-72dd-5a2c-97f9-02ed95c20db3",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "c7c10d99-7d11-5005-9f9e-113e025e62b6",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "12327ba0-6ec3-58ce-a3ab-39d168da35ff"
+      ],
+      "selected_ids": [
+        "739758a8-9a1e-5f5e-b1ef-65063622983d",
+        "c197d428-8044-5897-8254-0869edd7ce79",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "de6180e5-e0a7-5e0d-8bb1-6539e039e619",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "17ee5406-72dd-5a2c-97f9-02ed95c20db3"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.2157565160014201,
+      "query_embedding_seconds": 0.01416311800130643,
+      "dense_path_seconds": 0.19858362100058002,
+      "packing_seconds": 0.001863943998614559
+    },
+    {
+      "query": "Where was shipment 05465 checked?",
+      "target_id": "c83ffec0-2c28-5ccd-84bc-2277b98c3efe",
+      "top_ids": [
+        "c83ffec0-2c28-5ccd-84bc-2277b98c3efe",
+        "ad1291ae-90ce-5c6f-a19f-3b975a03ab26",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "5241fde4-2211-5009-90c2-782fa139bc37",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "29c6b03c-c73e-54b5-abb8-556093ccd77f",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "c03bb4bb-68c4-5d87-8a9a-1eb50bd059a6",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "2d651723-d010-53b9-8525-c72b9ee57cf0"
+      ],
+      "selected_ids": [
+        "c83ffec0-2c28-5ccd-84bc-2277b98c3efe",
+        "ad1291ae-90ce-5c6f-a19f-3b975a03ab26",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "5241fde4-2211-5009-90c2-782fa139bc37",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "29c6b03c-c73e-54b5-abb8-556093ccd77f"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.21221733300262713,
+      "query_embedding_seconds": 0.012901762002002215,
+      "dense_path_seconds": 0.19504007900104625,
+      "packing_seconds": 0.001891436997539131
+    },
+    {
+      "query": "Where was shipment 09470 checked?",
+      "target_id": "55ad218b-1c09-54c5-a10f-02d2473eb693",
+      "top_ids": [
+        "00b72d6e-6ffa-58cb-976d-050c8e649ee6",
+        "3b216845-1159-506d-9b5e-f62dcbca5569",
+        "55ad218b-1c09-54c5-a10f-02d2473eb693",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "121b5d14-0d64-5648-b1fc-bba51fc762f0",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "81e1d27c-bb4d-5804-b577-1d1949ad8096",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "6710f93c-6887-5851-b244-5e564fc14eb3",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e"
+      ],
+      "selected_ids": [
+        "00b72d6e-6ffa-58cb-976d-050c8e649ee6",
+        "3b216845-1159-506d-9b5e-f62dcbca5569",
+        "55ad218b-1c09-54c5-a10f-02d2473eb693",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "121b5d14-0d64-5648-b1fc-bba51fc762f0",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.2110546499970951,
+      "query_embedding_seconds": 0.010653589000867214,
+      "dense_path_seconds": 0.19381549600075232,
+      "packing_seconds": 0.0019127699997625314
+    },
+    {
+      "query": "Where was shipment 04448 checked?",
+      "target_id": "0c6b3b7f-8ea9-500e-b774-f93b3dd76ef2",
+      "top_ids": [
+        "0c6b3b7f-8ea9-500e-b774-f93b3dd76ef2",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "46ca6e4e-a1ce-5265-96d8-9d147bca87cc",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "e0a06739-0abe-58ef-b0d0-25269697095a",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "f6ba5245-3dcd-5a45-af57-24cd1f710d05",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "cbd55b7d-34d3-530c-9c3d-edaef9fc3f09",
+        "00315e5d-a5c0-5140-a61b-e08dbbcecba6"
+      ],
+      "selected_ids": [
+        "0c6b3b7f-8ea9-500e-b774-f93b3dd76ef2",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "46ca6e4e-a1ce-5265-96d8-9d147bca87cc",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "e0a06739-0abe-58ef-b0d0-25269697095a",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.21197763999953168,
+      "query_embedding_seconds": 0.012884248000773368,
+      "dense_path_seconds": 0.194870481001999,
+      "packing_seconds": 0.0018598250026116148
+    },
+    {
+      "query": "Where was shipment 00324 checked?",
+      "target_id": "de5e500e-71f7-5529-9d8f-aa835a82dea5",
+      "top_ids": [
+        "de5e500e-71f7-5529-9d8f-aa835a82dea5",
+        "abf72409-28a4-5b0f-a41a-50e3cc6d1608",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "4ddcc6a0-9318-5e5e-9814-82813e31a2ba",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "53440f33-669a-58c9-88ad-8ce5ddbb9a68",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "596c52a9-1153-573e-b2e1-95889d78921f",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "0b24c540-e19b-5eae-bdf7-6f29e8fda370"
+      ],
+      "selected_ids": [
+        "de5e500e-71f7-5529-9d8f-aa835a82dea5",
+        "abf72409-28a4-5b0f-a41a-50e3cc6d1608",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "4ddcc6a0-9318-5e5e-9814-82813e31a2ba",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "53440f33-669a-58c9-88ad-8ce5ddbb9a68"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.21065051299956394,
+      "query_embedding_seconds": 0.00896649899732438,
+      "dense_path_seconds": 0.19320683000114514,
+      "packing_seconds": 0.0018758100013656076
+    },
+    {
+      "query": "Where was shipment 08743 checked?",
+      "target_id": "4314e9e0-64eb-50f2-a107-67dc9680ec16",
+      "top_ids": [
+        "4314e9e0-64eb-50f2-a107-67dc9680ec16",
+        "bbfda8d1-f33b-5d62-9f74-1d2f9ce333dc",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "90ce0c77-0a03-51bb-8c94-05d3564b54e0",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "14d097b1-d11b-5cd6-842c-f2c20e145dd8",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "f52078c1-de8d-5198-92b5-a60d353cb3e6",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "27dae0dc-8582-591d-be6e-5bf95e40cf70"
+      ],
+      "selected_ids": [
+        "4314e9e0-64eb-50f2-a107-67dc9680ec16",
+        "bbfda8d1-f33b-5d62-9f74-1d2f9ce333dc",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "90ce0c77-0a03-51bb-8c94-05d3564b54e0",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "14d097b1-d11b-5cd6-842c-f2c20e145dd8"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.21275463399797445,
+      "query_embedding_seconds": 0.008726725998712936,
+      "dense_path_seconds": 0.19538024099892937,
+      "packing_seconds": 0.0019379820005269721
+    },
+    {
+      "query": "Where was shipment 01025 checked?",
+      "target_id": "c8a57bf3-22da-5ee6-b34e-ed80cb21ee70",
+      "top_ids": [
+        "4ca413d4-0b18-55b7-a274-7140ada54845",
+        "c8a57bf3-22da-5ee6-b34e-ed80cb21ee70",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "d2916950-791f-5304-8392-9b33ea2d657a",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "26640fae-c6d9-5b04-b70d-9f7ad23a5597",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "cd4eecba-e5d9-53dd-8cb2-9df6de734d74",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "ef0104e8-8fcb-59a4-84ab-d34331567016"
+      ],
+      "selected_ids": [
+        "4ca413d4-0b18-55b7-a274-7140ada54845",
+        "c8a57bf3-22da-5ee6-b34e-ed80cb21ee70",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "d2916950-791f-5304-8392-9b33ea2d657a",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "26640fae-c6d9-5b04-b70d-9f7ad23a5597"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.21788067700254032,
+      "query_embedding_seconds": 0.008777340997767169,
+      "dense_path_seconds": 0.1998075230003451,
+      "packing_seconds": 0.001921437000419246
+    },
+    {
+      "query": "Where was shipment 04460 checked?",
+      "target_id": "f7c3c0de-f4f1-55a5-b537-8278ae4b5ddf",
+      "top_ids": [
+        "f7c3c0de-f4f1-55a5-b537-8278ae4b5ddf",
+        "7387f9fc-0e29-50cc-a79a-e34cc251a72f",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "b81ea73f-c050-5e4b-876b-3a6522b44ba9",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "7bd0f3b8-c377-5a17-a5a4-0d98c8f6da96",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "26ef5943-fe26-56bc-8119-87e2152765bb",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "2de80560-7cd8-58bc-9f61-4b4344e2cece"
+      ],
+      "selected_ids": [
+        "f7c3c0de-f4f1-55a5-b537-8278ae4b5ddf",
+        "7387f9fc-0e29-50cc-a79a-e34cc251a72f",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "b81ea73f-c050-5e4b-876b-3a6522b44ba9",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "7bd0f3b8-c377-5a17-a5a4-0d98c8f6da96"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.20824398499826202,
+      "query_embedding_seconds": 0.008949136001319857,
+      "dense_path_seconds": 0.1912343719995988,
+      "packing_seconds": 0.001877442999102641
+    },
+    {
+      "query": "Where was shipment 03291 checked?",
+      "target_id": "11384bab-a50d-5124-8c91-163f998d4855",
+      "top_ids": [
+        "11384bab-a50d-5124-8c91-163f998d4855",
+        "6d0d6709-c785-5e42-ba75-308519399541",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "1e9c7981-32b1-5324-b01b-8c1889516204",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "694bbe2d-aff0-50de-8246-4a6a6fe24d8f",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "a82d56aa-068a-529d-ba2a-a3e0e033ca9c",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "f676f969-7c48-5226-91d4-ae98078292a1"
+      ],
+      "selected_ids": [
+        "11384bab-a50d-5124-8c91-163f998d4855",
+        "6d0d6709-c785-5e42-ba75-308519399541",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "1e9c7981-32b1-5324-b01b-8c1889516204",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "694bbe2d-aff0-50de-8246-4a6a6fe24d8f"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.20638442099880194,
+      "query_embedding_seconds": 0.008934855999541469,
+      "dense_path_seconds": 0.19014632800099207,
+      "packing_seconds": 0.0018466430010448676
+    },
+    {
+      "query": "Where was shipment 05356 checked?",
+      "target_id": "d4b02f0f-2fa1-59d9-ae8f-96dc4c7dedb2",
+      "top_ids": [
+        "a3d134ac-ab3d-51cb-a58e-90a77ff077bc",
+        "d4b02f0f-2fa1-59d9-ae8f-96dc4c7dedb2",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "5241fde4-2211-5009-90c2-782fa139bc37",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "834951b1-f3c2-5646-84f6-96a31072f8f0",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "c24a5880-6ed5-5df0-81bb-7b274635d949",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "dbd90ea0-c1e0-5a96-8ad6-ce6df0730020"
+      ],
+      "selected_ids": [
+        "a3d134ac-ab3d-51cb-a58e-90a77ff077bc",
+        "d4b02f0f-2fa1-59d9-ae8f-96dc4c7dedb2",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "5241fde4-2211-5009-90c2-782fa139bc37",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "834951b1-f3c2-5646-84f6-96a31072f8f0"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.21207108399903518,
+      "query_embedding_seconds": 0.008617974999651778,
+      "dense_path_seconds": 0.19476259300063248,
+      "packing_seconds": 0.0018460610008332878
+    },
+    {
+      "query": "Where was shipment 07297 checked?",
+      "target_id": "33ed8217-19b4-5e1c-880b-41d70667a9d0",
+      "top_ids": [
+        "33ed8217-19b4-5e1c-880b-41d70667a9d0",
+        "48d74dc3-9963-522d-89db-f707591e72c5",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "8207a793-7b70-5bec-a6f3-36eacab186d7",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "32cce6da-dd65-540e-b3c5-a404c3b7bf8b",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "e621d87a-094b-53d2-a43f-4b6415c20068",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "871a7eb8-82dc-5912-9330-b590c0983d7e"
+      ],
+      "selected_ids": [
+        "33ed8217-19b4-5e1c-880b-41d70667a9d0",
+        "48d74dc3-9963-522d-89db-f707591e72c5",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "8207a793-7b70-5bec-a6f3-36eacab186d7",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "32cce6da-dd65-540e-b3c5-a404c3b7bf8b"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.20943843799977913,
+      "query_embedding_seconds": 0.0086759420009912,
+      "dense_path_seconds": 0.19259470899851294,
+      "packing_seconds": 0.001962423000804847
+    },
+    {
+      "query": "Where was shipment 03410 checked?",
+      "target_id": "898afc6c-2814-524d-8f66-a0d8e4597151",
+      "top_ids": [
+        "898afc6c-2814-524d-8f66-a0d8e4597151",
+        "f18fd7b9-726f-5092-8476-b987f2946616",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "a82d56aa-068a-529d-ba2a-a3e0e033ca9c",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "786e897d-9323-55da-a367-d53c0ec8c6dd",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "08e2ae2a-8835-5df2-9fe9-f3559a7fd06a",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "e1ec3153-5dca-578b-b058-16b2bb602532"
+      ],
+      "selected_ids": [
+        "898afc6c-2814-524d-8f66-a0d8e4597151",
+        "f18fd7b9-726f-5092-8476-b987f2946616",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "a82d56aa-068a-529d-ba2a-a3e0e033ca9c",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "786e897d-9323-55da-a367-d53c0ec8c6dd"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.21358361600141507,
+      "query_embedding_seconds": 0.012283255000511417,
+      "dense_path_seconds": 0.197239900000568,
+      "packing_seconds": 0.0019043100000999402
+    },
+    {
+      "query": "Where was shipment 05964 checked?",
+      "target_id": "dbd016ee-5ff6-53ea-9b88-2c25a49674ac",
+      "top_ids": [
+        "dbd016ee-5ff6-53ea-9b88-2c25a49674ac",
+        "7700aa42-9b2d-5c41-b57e-83610e7f2438",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "debe463f-2bc7-57b6-be5d-28b466a57f1f",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "c5851514-fbf5-5583-ac58-9295571051eb",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "834951b1-f3c2-5646-84f6-96a31072f8f0",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "ba132375-9c77-5b8f-9f6e-a17a9c858a88"
+      ],
+      "selected_ids": [
+        "dbd016ee-5ff6-53ea-9b88-2c25a49674ac",
+        "7700aa42-9b2d-5c41-b57e-83610e7f2438",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "debe463f-2bc7-57b6-be5d-28b466a57f1f",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "c5851514-fbf5-5583-ac58-9295571051eb"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.21017617699908442,
+      "query_embedding_seconds": 0.008777592000114964,
+      "dense_path_seconds": 0.19343652899988228,
+      "packing_seconds": 0.001874687000963604
+    },
+    {
+      "query": "Where was shipment 03234 checked?",
+      "target_id": "70c7f121-c792-5a05-ad9b-b0a3e7c8e687",
+      "top_ids": [
+        "61e5d66c-7ce9-5ba2-8d74-517d22577b83",
+        "70c7f121-c792-5a05-ad9b-b0a3e7c8e687",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "abdce0ca-244a-5041-adbd-60a3ae9d07db",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "072c5e0f-ae88-5bc6-ad9c-939cacf46f6a",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "ec9a5f3f-4f64-55ae-b986-1f51e7484353",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "30b493c3-5668-57c6-be70-24e10ec23e78"
+      ],
+      "selected_ids": [
+        "61e5d66c-7ce9-5ba2-8d74-517d22577b83",
+        "70c7f121-c792-5a05-ad9b-b0a3e7c8e687",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "abdce0ca-244a-5041-adbd-60a3ae9d07db",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "072c5e0f-ae88-5bc6-ad9c-939cacf46f6a"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.2054094699997222,
+      "query_embedding_seconds": 0.008744151000428246,
+      "dense_path_seconds": 0.18849159700039309,
+      "packing_seconds": 0.0019043020001845434
+    },
+    {
+      "query": "Where was shipment 06943 checked?",
+      "target_id": "4e273bd1-67f7-52ec-af90-f6f46eb66758",
+      "top_ids": [
+        "08463752-5fb6-53a0-8960-5624b2db33a3",
+        "4e273bd1-67f7-52ec-af90-f6f46eb66758",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "4c155203-24b2-5c22-8aac-d5ea3758a355",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "1e1d484d-9732-5824-b2a8-46361d05359c",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "e9fabb50-a2be-5a7f-ae72-9526b703e661",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "31155a60-7b09-5252-9af1-07656023f295"
+      ],
+      "selected_ids": [
+        "08463752-5fb6-53a0-8960-5624b2db33a3",
+        "4e273bd1-67f7-52ec-af90-f6f46eb66758",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "4c155203-24b2-5c22-8aac-d5ea3758a355",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "1e1d484d-9732-5824-b2a8-46361d05359c"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.21204235700133722,
+      "query_embedding_seconds": 0.01180969999768422,
+      "dense_path_seconds": 0.19497426799716777,
+      "packing_seconds": 0.0019285540001874324
+    },
+    {
+      "query": "Where was shipment 07430 checked?",
+      "target_id": "d691fd5b-dff3-555b-a32c-4350e488df6d",
+      "top_ids": [
+        "d4e590ca-c3d9-5d3f-96cf-aee67d3a0a09",
+        "d691fd5b-dff3-555b-a32c-4350e488df6d",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "f612983d-1033-5891-9b69-406686b83e9b",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "d919e6b1-3237-5867-9cce-7b9f1c3eaf1a",
+        "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+        "3b86c2e3-b4b9-5583-9b5f-fd29af5fed23",
+        "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+        "24938cbc-e6c7-5cfc-8c46-a984fe8f49d8"
+      ],
+      "selected_ids": [
+        "d4e590ca-c3d9-5d3f-96cf-aee67d3a0a09",
+        "d691fd5b-dff3-555b-a32c-4350e488df6d",
+        "0002f721-4550-563d-85f9-e82ac36d01ff",
+        "f612983d-1033-5891-9b69-406686b83e9b",
+        "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+        "d919e6b1-3237-5867-9cce-7b9f1c3eaf1a"
+      ],
+      "recall_at_10": 1,
+      "precision_at_10": 0.1,
+      "seconds": 0.21369309700094163,
+      "query_embedding_seconds": 0.012336503001279198,
+      "dense_path_seconds": 0.19613989599747583,
+      "packing_seconds": 0.001891208998131333
+    }
+  ],
+  "retrieval_p50": 0.21197763999953168,
+  "retrieval_p95": 0.21788067700254032,
+  "retrieval_p99": 0.3304681449990312,
+  "first_query_seconds": 0.3304681449990312,
+  "disk_bytes": 48202322,
+  "scales": [
+    {
+      "record_count": 10000,
+      "query_count": 20,
+      "rows": [
+        {
+          "query": "Where was shipment 07894 checked?",
+          "target_id": "9cbd77d6-b1c5-5fa7-b18e-05a2cc60177e",
+          "top_ids": [
+            "9cbd77d6-b1c5-5fa7-b18e-05a2cc60177e",
+            "c0e79b00-f77a-5172-8700-e8cc81ea2e34",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "bdc935ff-5149-508a-8b99-6580c32ecff0",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "475d0e63-d6fa-5b9d-92b4-caf3b1e0d9eb",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "0665b9bb-fc44-59a7-a4a6-ba74159a7023",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "4a037e53-6d1c-59b7-9bb5-db3de64b32e6"
+          ],
+          "selected_ids": [
+            "9cbd77d6-b1c5-5fa7-b18e-05a2cc60177e",
+            "c0e79b00-f77a-5172-8700-e8cc81ea2e34",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "bdc935ff-5149-508a-8b99-6580c32ecff0",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "475d0e63-d6fa-5b9d-92b4-caf3b1e0d9eb"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.3304681449990312,
+          "query_embedding_seconds": 0.009236329999112058,
+          "dense_path_seconds": 0.2193194350002159,
+          "packing_seconds": 0.0019067510002059862
+        },
+        {
+          "query": "Where was shipment 01578 checked?",
+          "target_id": "a37334c1-0a03-5283-afc9-265d8756043c",
+          "top_ids": [
+            "a37334c1-0a03-5283-afc9-265d8756043c",
+            "2cb6a114-1fbf-55f3-9d91-e2b92b19c0bb",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "8b1477e2-6837-5b97-be34-af3d119747d8",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "6c207309-3a55-5d7b-8dbb-5ff1efedccba",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "9d7cd1fd-7896-51e2-8069-b246d704e18a",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "1e5b13d1-283a-5f8f-89b0-34faac2662b2"
+          ],
+          "selected_ids": [
+            "a37334c1-0a03-5283-afc9-265d8756043c",
+            "2cb6a114-1fbf-55f3-9d91-e2b92b19c0bb",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "8b1477e2-6837-5b97-be34-af3d119747d8",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "6c207309-3a55-5d7b-8dbb-5ff1efedccba"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.20936354199875495,
+          "query_embedding_seconds": 0.009096175999729894,
+          "dense_path_seconds": 0.19314518200189923,
+          "packing_seconds": 0.0018054770007438492
+        },
+        {
+          "query": "Where was shipment 09002 checked?",
+          "target_id": "4b4d0975-b9d1-59b7-86c0-250e66a72899",
+          "top_ids": [
+            "4b4d0975-b9d1-59b7-86c0-250e66a72899",
+            "8830c1f8-d8ae-563b-9662-2c897acebcc9",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "5566cd0d-52a1-5660-a771-e9cb8312ea92",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "cd222f13-a100-50dc-87fd-74e12861ea78",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "c8929a5e-844f-503d-83c7-8d925016fb08",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "ac288b25-66a9-5a95-81b5-2b5a1e9044fd"
+          ],
+          "selected_ids": [
+            "4b4d0975-b9d1-59b7-86c0-250e66a72899",
+            "8830c1f8-d8ae-563b-9662-2c897acebcc9",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "5566cd0d-52a1-5660-a771-e9cb8312ea92",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "cd222f13-a100-50dc-87fd-74e12861ea78"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.2054916500019317,
+          "query_embedding_seconds": 0.008559850000892766,
+          "dense_path_seconds": 0.18936249800026417,
+          "packing_seconds": 0.0018151830008719116
+        },
+        {
+          "query": "Where was shipment 01543 checked?",
+          "target_id": "7aad5a3e-4765-53d1-bb0f-f011f60344ca",
+          "top_ids": [
+            "7aad5a3e-4765-53d1-bb0f-f011f60344ca",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "97a18be8-0a1e-5ab3-b233-acaad9f8b65d",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "07ad9366-9439-5517-8045-e43c934af5fc",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "08576246-f659-5363-aea5-34e88442a82f",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "9f6bb9c5-174c-5cac-9aa3-2ae18bddd5c4",
+            "00315e5d-a5c0-5140-a61b-e08dbbcecba6"
+          ],
+          "selected_ids": [
+            "7aad5a3e-4765-53d1-bb0f-f011f60344ca",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "97a18be8-0a1e-5ab3-b233-acaad9f8b65d",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "07ad9366-9439-5517-8045-e43c934af5fc",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.21275954100201488,
+          "query_embedding_seconds": 0.008605028000602033,
+          "dense_path_seconds": 0.19490284099811106,
+          "packing_seconds": 0.0018850100022973493
+        },
+        {
+          "query": "Where was shipment 02507 checked?",
+          "target_id": "739758a8-9a1e-5f5e-b1ef-65063622983d",
+          "top_ids": [
+            "739758a8-9a1e-5f5e-b1ef-65063622983d",
+            "c197d428-8044-5897-8254-0869edd7ce79",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "de6180e5-e0a7-5e0d-8bb1-6539e039e619",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "17ee5406-72dd-5a2c-97f9-02ed95c20db3",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "c7c10d99-7d11-5005-9f9e-113e025e62b6",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "12327ba0-6ec3-58ce-a3ab-39d168da35ff"
+          ],
+          "selected_ids": [
+            "739758a8-9a1e-5f5e-b1ef-65063622983d",
+            "c197d428-8044-5897-8254-0869edd7ce79",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "de6180e5-e0a7-5e0d-8bb1-6539e039e619",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "17ee5406-72dd-5a2c-97f9-02ed95c20db3"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.2157565160014201,
+          "query_embedding_seconds": 0.01416311800130643,
+          "dense_path_seconds": 0.19858362100058002,
+          "packing_seconds": 0.001863943998614559
+        },
+        {
+          "query": "Where was shipment 05465 checked?",
+          "target_id": "c83ffec0-2c28-5ccd-84bc-2277b98c3efe",
+          "top_ids": [
+            "c83ffec0-2c28-5ccd-84bc-2277b98c3efe",
+            "ad1291ae-90ce-5c6f-a19f-3b975a03ab26",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "5241fde4-2211-5009-90c2-782fa139bc37",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "29c6b03c-c73e-54b5-abb8-556093ccd77f",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "c03bb4bb-68c4-5d87-8a9a-1eb50bd059a6",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "2d651723-d010-53b9-8525-c72b9ee57cf0"
+          ],
+          "selected_ids": [
+            "c83ffec0-2c28-5ccd-84bc-2277b98c3efe",
+            "ad1291ae-90ce-5c6f-a19f-3b975a03ab26",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "5241fde4-2211-5009-90c2-782fa139bc37",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "29c6b03c-c73e-54b5-abb8-556093ccd77f"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.21221733300262713,
+          "query_embedding_seconds": 0.012901762002002215,
+          "dense_path_seconds": 0.19504007900104625,
+          "packing_seconds": 0.001891436997539131
+        },
+        {
+          "query": "Where was shipment 09470 checked?",
+          "target_id": "55ad218b-1c09-54c5-a10f-02d2473eb693",
+          "top_ids": [
+            "00b72d6e-6ffa-58cb-976d-050c8e649ee6",
+            "3b216845-1159-506d-9b5e-f62dcbca5569",
+            "55ad218b-1c09-54c5-a10f-02d2473eb693",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "121b5d14-0d64-5648-b1fc-bba51fc762f0",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "81e1d27c-bb4d-5804-b577-1d1949ad8096",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "6710f93c-6887-5851-b244-5e564fc14eb3",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e"
+          ],
+          "selected_ids": [
+            "00b72d6e-6ffa-58cb-976d-050c8e649ee6",
+            "3b216845-1159-506d-9b5e-f62dcbca5569",
+            "55ad218b-1c09-54c5-a10f-02d2473eb693",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "121b5d14-0d64-5648-b1fc-bba51fc762f0",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.2110546499970951,
+          "query_embedding_seconds": 0.010653589000867214,
+          "dense_path_seconds": 0.19381549600075232,
+          "packing_seconds": 0.0019127699997625314
+        },
+        {
+          "query": "Where was shipment 04448 checked?",
+          "target_id": "0c6b3b7f-8ea9-500e-b774-f93b3dd76ef2",
+          "top_ids": [
+            "0c6b3b7f-8ea9-500e-b774-f93b3dd76ef2",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "46ca6e4e-a1ce-5265-96d8-9d147bca87cc",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "e0a06739-0abe-58ef-b0d0-25269697095a",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "f6ba5245-3dcd-5a45-af57-24cd1f710d05",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "cbd55b7d-34d3-530c-9c3d-edaef9fc3f09",
+            "00315e5d-a5c0-5140-a61b-e08dbbcecba6"
+          ],
+          "selected_ids": [
+            "0c6b3b7f-8ea9-500e-b774-f93b3dd76ef2",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "46ca6e4e-a1ce-5265-96d8-9d147bca87cc",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "e0a06739-0abe-58ef-b0d0-25269697095a",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.21197763999953168,
+          "query_embedding_seconds": 0.012884248000773368,
+          "dense_path_seconds": 0.194870481001999,
+          "packing_seconds": 0.0018598250026116148
+        },
+        {
+          "query": "Where was shipment 00324 checked?",
+          "target_id": "de5e500e-71f7-5529-9d8f-aa835a82dea5",
+          "top_ids": [
+            "de5e500e-71f7-5529-9d8f-aa835a82dea5",
+            "abf72409-28a4-5b0f-a41a-50e3cc6d1608",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "4ddcc6a0-9318-5e5e-9814-82813e31a2ba",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "53440f33-669a-58c9-88ad-8ce5ddbb9a68",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "596c52a9-1153-573e-b2e1-95889d78921f",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "0b24c540-e19b-5eae-bdf7-6f29e8fda370"
+          ],
+          "selected_ids": [
+            "de5e500e-71f7-5529-9d8f-aa835a82dea5",
+            "abf72409-28a4-5b0f-a41a-50e3cc6d1608",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "4ddcc6a0-9318-5e5e-9814-82813e31a2ba",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "53440f33-669a-58c9-88ad-8ce5ddbb9a68"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.21065051299956394,
+          "query_embedding_seconds": 0.00896649899732438,
+          "dense_path_seconds": 0.19320683000114514,
+          "packing_seconds": 0.0018758100013656076
+        },
+        {
+          "query": "Where was shipment 08743 checked?",
+          "target_id": "4314e9e0-64eb-50f2-a107-67dc9680ec16",
+          "top_ids": [
+            "4314e9e0-64eb-50f2-a107-67dc9680ec16",
+            "bbfda8d1-f33b-5d62-9f74-1d2f9ce333dc",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "90ce0c77-0a03-51bb-8c94-05d3564b54e0",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "14d097b1-d11b-5cd6-842c-f2c20e145dd8",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "f52078c1-de8d-5198-92b5-a60d353cb3e6",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "27dae0dc-8582-591d-be6e-5bf95e40cf70"
+          ],
+          "selected_ids": [
+            "4314e9e0-64eb-50f2-a107-67dc9680ec16",
+            "bbfda8d1-f33b-5d62-9f74-1d2f9ce333dc",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "90ce0c77-0a03-51bb-8c94-05d3564b54e0",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "14d097b1-d11b-5cd6-842c-f2c20e145dd8"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.21275463399797445,
+          "query_embedding_seconds": 0.008726725998712936,
+          "dense_path_seconds": 0.19538024099892937,
+          "packing_seconds": 0.0019379820005269721
+        },
+        {
+          "query": "Where was shipment 01025 checked?",
+          "target_id": "c8a57bf3-22da-5ee6-b34e-ed80cb21ee70",
+          "top_ids": [
+            "4ca413d4-0b18-55b7-a274-7140ada54845",
+            "c8a57bf3-22da-5ee6-b34e-ed80cb21ee70",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "d2916950-791f-5304-8392-9b33ea2d657a",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "26640fae-c6d9-5b04-b70d-9f7ad23a5597",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "cd4eecba-e5d9-53dd-8cb2-9df6de734d74",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "ef0104e8-8fcb-59a4-84ab-d34331567016"
+          ],
+          "selected_ids": [
+            "4ca413d4-0b18-55b7-a274-7140ada54845",
+            "c8a57bf3-22da-5ee6-b34e-ed80cb21ee70",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "d2916950-791f-5304-8392-9b33ea2d657a",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "26640fae-c6d9-5b04-b70d-9f7ad23a5597"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.21788067700254032,
+          "query_embedding_seconds": 0.008777340997767169,
+          "dense_path_seconds": 0.1998075230003451,
+          "packing_seconds": 0.001921437000419246
+        },
+        {
+          "query": "Where was shipment 04460 checked?",
+          "target_id": "f7c3c0de-f4f1-55a5-b537-8278ae4b5ddf",
+          "top_ids": [
+            "f7c3c0de-f4f1-55a5-b537-8278ae4b5ddf",
+            "7387f9fc-0e29-50cc-a79a-e34cc251a72f",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "b81ea73f-c050-5e4b-876b-3a6522b44ba9",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "7bd0f3b8-c377-5a17-a5a4-0d98c8f6da96",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "26ef5943-fe26-56bc-8119-87e2152765bb",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "2de80560-7cd8-58bc-9f61-4b4344e2cece"
+          ],
+          "selected_ids": [
+            "f7c3c0de-f4f1-55a5-b537-8278ae4b5ddf",
+            "7387f9fc-0e29-50cc-a79a-e34cc251a72f",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "b81ea73f-c050-5e4b-876b-3a6522b44ba9",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "7bd0f3b8-c377-5a17-a5a4-0d98c8f6da96"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.20824398499826202,
+          "query_embedding_seconds": 0.008949136001319857,
+          "dense_path_seconds": 0.1912343719995988,
+          "packing_seconds": 0.001877442999102641
+        },
+        {
+          "query": "Where was shipment 03291 checked?",
+          "target_id": "11384bab-a50d-5124-8c91-163f998d4855",
+          "top_ids": [
+            "11384bab-a50d-5124-8c91-163f998d4855",
+            "6d0d6709-c785-5e42-ba75-308519399541",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "1e9c7981-32b1-5324-b01b-8c1889516204",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "694bbe2d-aff0-50de-8246-4a6a6fe24d8f",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "a82d56aa-068a-529d-ba2a-a3e0e033ca9c",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "f676f969-7c48-5226-91d4-ae98078292a1"
+          ],
+          "selected_ids": [
+            "11384bab-a50d-5124-8c91-163f998d4855",
+            "6d0d6709-c785-5e42-ba75-308519399541",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "1e9c7981-32b1-5324-b01b-8c1889516204",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "694bbe2d-aff0-50de-8246-4a6a6fe24d8f"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.20638442099880194,
+          "query_embedding_seconds": 0.008934855999541469,
+          "dense_path_seconds": 0.19014632800099207,
+          "packing_seconds": 0.0018466430010448676
+        },
+        {
+          "query": "Where was shipment 05356 checked?",
+          "target_id": "d4b02f0f-2fa1-59d9-ae8f-96dc4c7dedb2",
+          "top_ids": [
+            "a3d134ac-ab3d-51cb-a58e-90a77ff077bc",
+            "d4b02f0f-2fa1-59d9-ae8f-96dc4c7dedb2",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "5241fde4-2211-5009-90c2-782fa139bc37",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "834951b1-f3c2-5646-84f6-96a31072f8f0",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "c24a5880-6ed5-5df0-81bb-7b274635d949",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "dbd90ea0-c1e0-5a96-8ad6-ce6df0730020"
+          ],
+          "selected_ids": [
+            "a3d134ac-ab3d-51cb-a58e-90a77ff077bc",
+            "d4b02f0f-2fa1-59d9-ae8f-96dc4c7dedb2",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "5241fde4-2211-5009-90c2-782fa139bc37",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "834951b1-f3c2-5646-84f6-96a31072f8f0"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.21207108399903518,
+          "query_embedding_seconds": 0.008617974999651778,
+          "dense_path_seconds": 0.19476259300063248,
+          "packing_seconds": 0.0018460610008332878
+        },
+        {
+          "query": "Where was shipment 07297 checked?",
+          "target_id": "33ed8217-19b4-5e1c-880b-41d70667a9d0",
+          "top_ids": [
+            "33ed8217-19b4-5e1c-880b-41d70667a9d0",
+            "48d74dc3-9963-522d-89db-f707591e72c5",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "8207a793-7b70-5bec-a6f3-36eacab186d7",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "32cce6da-dd65-540e-b3c5-a404c3b7bf8b",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "e621d87a-094b-53d2-a43f-4b6415c20068",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "871a7eb8-82dc-5912-9330-b590c0983d7e"
+          ],
+          "selected_ids": [
+            "33ed8217-19b4-5e1c-880b-41d70667a9d0",
+            "48d74dc3-9963-522d-89db-f707591e72c5",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "8207a793-7b70-5bec-a6f3-36eacab186d7",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "32cce6da-dd65-540e-b3c5-a404c3b7bf8b"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.20943843799977913,
+          "query_embedding_seconds": 0.0086759420009912,
+          "dense_path_seconds": 0.19259470899851294,
+          "packing_seconds": 0.001962423000804847
+        },
+        {
+          "query": "Where was shipment 03410 checked?",
+          "target_id": "898afc6c-2814-524d-8f66-a0d8e4597151",
+          "top_ids": [
+            "898afc6c-2814-524d-8f66-a0d8e4597151",
+            "f18fd7b9-726f-5092-8476-b987f2946616",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "a82d56aa-068a-529d-ba2a-a3e0e033ca9c",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "786e897d-9323-55da-a367-d53c0ec8c6dd",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "08e2ae2a-8835-5df2-9fe9-f3559a7fd06a",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "e1ec3153-5dca-578b-b058-16b2bb602532"
+          ],
+          "selected_ids": [
+            "898afc6c-2814-524d-8f66-a0d8e4597151",
+            "f18fd7b9-726f-5092-8476-b987f2946616",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "a82d56aa-068a-529d-ba2a-a3e0e033ca9c",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "786e897d-9323-55da-a367-d53c0ec8c6dd"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.21358361600141507,
+          "query_embedding_seconds": 0.012283255000511417,
+          "dense_path_seconds": 0.197239900000568,
+          "packing_seconds": 0.0019043100000999402
+        },
+        {
+          "query": "Where was shipment 05964 checked?",
+          "target_id": "dbd016ee-5ff6-53ea-9b88-2c25a49674ac",
+          "top_ids": [
+            "dbd016ee-5ff6-53ea-9b88-2c25a49674ac",
+            "7700aa42-9b2d-5c41-b57e-83610e7f2438",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "debe463f-2bc7-57b6-be5d-28b466a57f1f",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "c5851514-fbf5-5583-ac58-9295571051eb",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "834951b1-f3c2-5646-84f6-96a31072f8f0",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "ba132375-9c77-5b8f-9f6e-a17a9c858a88"
+          ],
+          "selected_ids": [
+            "dbd016ee-5ff6-53ea-9b88-2c25a49674ac",
+            "7700aa42-9b2d-5c41-b57e-83610e7f2438",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "debe463f-2bc7-57b6-be5d-28b466a57f1f",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "c5851514-fbf5-5583-ac58-9295571051eb"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.21017617699908442,
+          "query_embedding_seconds": 0.008777592000114964,
+          "dense_path_seconds": 0.19343652899988228,
+          "packing_seconds": 0.001874687000963604
+        },
+        {
+          "query": "Where was shipment 03234 checked?",
+          "target_id": "70c7f121-c792-5a05-ad9b-b0a3e7c8e687",
+          "top_ids": [
+            "61e5d66c-7ce9-5ba2-8d74-517d22577b83",
+            "70c7f121-c792-5a05-ad9b-b0a3e7c8e687",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "abdce0ca-244a-5041-adbd-60a3ae9d07db",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "072c5e0f-ae88-5bc6-ad9c-939cacf46f6a",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "ec9a5f3f-4f64-55ae-b986-1f51e7484353",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "30b493c3-5668-57c6-be70-24e10ec23e78"
+          ],
+          "selected_ids": [
+            "61e5d66c-7ce9-5ba2-8d74-517d22577b83",
+            "70c7f121-c792-5a05-ad9b-b0a3e7c8e687",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "abdce0ca-244a-5041-adbd-60a3ae9d07db",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "072c5e0f-ae88-5bc6-ad9c-939cacf46f6a"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.2054094699997222,
+          "query_embedding_seconds": 0.008744151000428246,
+          "dense_path_seconds": 0.18849159700039309,
+          "packing_seconds": 0.0019043020001845434
+        },
+        {
+          "query": "Where was shipment 06943 checked?",
+          "target_id": "4e273bd1-67f7-52ec-af90-f6f46eb66758",
+          "top_ids": [
+            "08463752-5fb6-53a0-8960-5624b2db33a3",
+            "4e273bd1-67f7-52ec-af90-f6f46eb66758",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "4c155203-24b2-5c22-8aac-d5ea3758a355",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "1e1d484d-9732-5824-b2a8-46361d05359c",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "e9fabb50-a2be-5a7f-ae72-9526b703e661",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "31155a60-7b09-5252-9af1-07656023f295"
+          ],
+          "selected_ids": [
+            "08463752-5fb6-53a0-8960-5624b2db33a3",
+            "4e273bd1-67f7-52ec-af90-f6f46eb66758",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "4c155203-24b2-5c22-8aac-d5ea3758a355",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "1e1d484d-9732-5824-b2a8-46361d05359c"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.21204235700133722,
+          "query_embedding_seconds": 0.01180969999768422,
+          "dense_path_seconds": 0.19497426799716777,
+          "packing_seconds": 0.0019285540001874324
+        },
+        {
+          "query": "Where was shipment 07430 checked?",
+          "target_id": "d691fd5b-dff3-555b-a32c-4350e488df6d",
+          "top_ids": [
+            "d4e590ca-c3d9-5d3f-96cf-aee67d3a0a09",
+            "d691fd5b-dff3-555b-a32c-4350e488df6d",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "f612983d-1033-5891-9b69-406686b83e9b",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "d919e6b1-3237-5867-9cce-7b9f1c3eaf1a",
+            "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+            "3b86c2e3-b4b9-5583-9b5f-fd29af5fed23",
+            "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+            "24938cbc-e6c7-5cfc-8c46-a984fe8f49d8"
+          ],
+          "selected_ids": [
+            "d4e590ca-c3d9-5d3f-96cf-aee67d3a0a09",
+            "d691fd5b-dff3-555b-a32c-4350e488df6d",
+            "0002f721-4550-563d-85f9-e82ac36d01ff",
+            "f612983d-1033-5891-9b69-406686b83e9b",
+            "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+            "d919e6b1-3237-5867-9cce-7b9f1c3eaf1a"
+          ],
+          "recall_at_10": 1,
+          "precision_at_10": 0.1,
+          "seconds": 0.21369309700094163,
+          "query_embedding_seconds": 0.012336503001279198,
+          "dense_path_seconds": 0.19613989599747583,
+          "packing_seconds": 0.001891208998131333
+        }
+      ],
+      "seed_seconds": 0.5296516679991328,
+      "reconcile_seconds": 44.11806628599879,
+      "records_per_second": 223.9756130493241,
+      "embedding_seconds": 41.54932092299714,
+      "first_query_seconds": 0.3304681449990312,
+      "sqlite_bytes": 6275072,
+      "vector_bytes": 41927250,
+      "disk_bytes": 48202322,
+      "elapsed_seconds": 54.18441680400065,
+      "cpu_seconds": 98.850959247,
+      "cpu_percent_of_one_core": 182.4342958318995,
+      "process_peak_rss_kib_so_far": 893248,
+      "reopen": {
+        "passed": true,
+        "open_seconds": 0.5228858669979672,
+        "active_records": 10000,
+        "vector_count": 10000,
+        "pending_jobs": 0,
+        "rows": [
+          {
+            "query": "Where was shipment 07894 checked?",
+            "target_id": "9cbd77d6-b1c5-5fa7-b18e-05a2cc60177e",
+            "top_ids": [
+              "9cbd77d6-b1c5-5fa7-b18e-05a2cc60177e",
+              "c0e79b00-f77a-5172-8700-e8cc81ea2e34",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "bdc935ff-5149-508a-8b99-6580c32ecff0",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "475d0e63-d6fa-5b9d-92b4-caf3b1e0d9eb",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "0665b9bb-fc44-59a7-a4a6-ba74159a7023",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "4a037e53-6d1c-59b7-9bb5-db3de64b32e6"
+            ],
+            "selected_ids": [
+              "9cbd77d6-b1c5-5fa7-b18e-05a2cc60177e",
+              "c0e79b00-f77a-5172-8700-e8cc81ea2e34",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "bdc935ff-5149-508a-8b99-6580c32ecff0",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "475d0e63-d6fa-5b9d-92b4-caf3b1e0d9eb"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.3751742699969327,
+            "query_embedding_seconds": 0.08303730899933726,
+            "dense_path_seconds": 0.2672499649997917,
+            "packing_seconds": 0.0018855840025935322
+          },
+          {
+            "query": "Where was shipment 01578 checked?",
+            "target_id": "a37334c1-0a03-5283-afc9-265d8756043c",
+            "top_ids": [
+              "a37334c1-0a03-5283-afc9-265d8756043c",
+              "2cb6a114-1fbf-55f3-9d91-e2b92b19c0bb",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "8b1477e2-6837-5b97-be34-af3d119747d8",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "6c207309-3a55-5d7b-8dbb-5ff1efedccba",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "9d7cd1fd-7896-51e2-8069-b246d704e18a",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "1e5b13d1-283a-5f8f-89b0-34faac2662b2"
+            ],
+            "selected_ids": [
+              "a37334c1-0a03-5283-afc9-265d8756043c",
+              "2cb6a114-1fbf-55f3-9d91-e2b92b19c0bb",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "8b1477e2-6837-5b97-be34-af3d119747d8",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "6c207309-3a55-5d7b-8dbb-5ff1efedccba"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.20879001899811556,
+            "query_embedding_seconds": 0.008826346002024366,
+            "dense_path_seconds": 0.19195233099890174,
+            "packing_seconds": 0.0018969119992107153
+          },
+          {
+            "query": "Where was shipment 09002 checked?",
+            "target_id": "4b4d0975-b9d1-59b7-86c0-250e66a72899",
+            "top_ids": [
+              "4b4d0975-b9d1-59b7-86c0-250e66a72899",
+              "8830c1f8-d8ae-563b-9662-2c897acebcc9",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "5566cd0d-52a1-5660-a771-e9cb8312ea92",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "cd222f13-a100-50dc-87fd-74e12861ea78",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "c8929a5e-844f-503d-83c7-8d925016fb08",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "ac288b25-66a9-5a95-81b5-2b5a1e9044fd"
+            ],
+            "selected_ids": [
+              "4b4d0975-b9d1-59b7-86c0-250e66a72899",
+              "8830c1f8-d8ae-563b-9662-2c897acebcc9",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "5566cd0d-52a1-5660-a771-e9cb8312ea92",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "cd222f13-a100-50dc-87fd-74e12861ea78"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.21321140899817692,
+            "query_embedding_seconds": 0.009171137000521412,
+            "dense_path_seconds": 0.19614033199832193,
+            "packing_seconds": 0.0019038829996134154
+          },
+          {
+            "query": "Where was shipment 01543 checked?",
+            "target_id": "7aad5a3e-4765-53d1-bb0f-f011f60344ca",
+            "top_ids": [
+              "7aad5a3e-4765-53d1-bb0f-f011f60344ca",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "97a18be8-0a1e-5ab3-b233-acaad9f8b65d",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "07ad9366-9439-5517-8045-e43c934af5fc",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "08576246-f659-5363-aea5-34e88442a82f",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "9f6bb9c5-174c-5cac-9aa3-2ae18bddd5c4",
+              "00315e5d-a5c0-5140-a61b-e08dbbcecba6"
+            ],
+            "selected_ids": [
+              "7aad5a3e-4765-53d1-bb0f-f011f60344ca",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "97a18be8-0a1e-5ab3-b233-acaad9f8b65d",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "07ad9366-9439-5517-8045-e43c934af5fc",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.2116494479996618,
+            "query_embedding_seconds": 0.009219228999427287,
+            "dense_path_seconds": 0.19490970699916943,
+            "packing_seconds": 0.001840040997194592
+          },
+          {
+            "query": "Where was shipment 02507 checked?",
+            "target_id": "739758a8-9a1e-5f5e-b1ef-65063622983d",
+            "top_ids": [
+              "739758a8-9a1e-5f5e-b1ef-65063622983d",
+              "c197d428-8044-5897-8254-0869edd7ce79",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "de6180e5-e0a7-5e0d-8bb1-6539e039e619",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "17ee5406-72dd-5a2c-97f9-02ed95c20db3",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "c7c10d99-7d11-5005-9f9e-113e025e62b6",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "12327ba0-6ec3-58ce-a3ab-39d168da35ff"
+            ],
+            "selected_ids": [
+              "739758a8-9a1e-5f5e-b1ef-65063622983d",
+              "c197d428-8044-5897-8254-0869edd7ce79",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "de6180e5-e0a7-5e0d-8bb1-6539e039e619",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "17ee5406-72dd-5a2c-97f9-02ed95c20db3"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.21042178700008662,
+            "query_embedding_seconds": 0.008748095999180805,
+            "dense_path_seconds": 0.19399308200081578,
+            "packing_seconds": 0.0018764769993140362
+          },
+          {
+            "query": "Where was shipment 05465 checked?",
+            "target_id": "c83ffec0-2c28-5ccd-84bc-2277b98c3efe",
+            "top_ids": [
+              "c83ffec0-2c28-5ccd-84bc-2277b98c3efe",
+              "ad1291ae-90ce-5c6f-a19f-3b975a03ab26",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "5241fde4-2211-5009-90c2-782fa139bc37",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "29c6b03c-c73e-54b5-abb8-556093ccd77f",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "c03bb4bb-68c4-5d87-8a9a-1eb50bd059a6",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "2d651723-d010-53b9-8525-c72b9ee57cf0"
+            ],
+            "selected_ids": [
+              "c83ffec0-2c28-5ccd-84bc-2277b98c3efe",
+              "ad1291ae-90ce-5c6f-a19f-3b975a03ab26",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "5241fde4-2211-5009-90c2-782fa139bc37",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "29c6b03c-c73e-54b5-abb8-556093ccd77f"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.21639122099804808,
+            "query_embedding_seconds": 0.012625613002455793,
+            "dense_path_seconds": 0.19984479499908048,
+            "packing_seconds": 0.0019057210010942072
+          },
+          {
+            "query": "Where was shipment 09470 checked?",
+            "target_id": "55ad218b-1c09-54c5-a10f-02d2473eb693",
+            "top_ids": [
+              "00b72d6e-6ffa-58cb-976d-050c8e649ee6",
+              "3b216845-1159-506d-9b5e-f62dcbca5569",
+              "55ad218b-1c09-54c5-a10f-02d2473eb693",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "121b5d14-0d64-5648-b1fc-bba51fc762f0",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "81e1d27c-bb4d-5804-b577-1d1949ad8096",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "6710f93c-6887-5851-b244-5e564fc14eb3",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e"
+            ],
+            "selected_ids": [
+              "00b72d6e-6ffa-58cb-976d-050c8e649ee6",
+              "3b216845-1159-506d-9b5e-f62dcbca5569",
+              "55ad218b-1c09-54c5-a10f-02d2473eb693",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "121b5d14-0d64-5648-b1fc-bba51fc762f0",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.21924134400251205,
+            "query_embedding_seconds": 0.008752920999540947,
+            "dense_path_seconds": 0.19458350200147834,
+            "packing_seconds": 0.002771241997834295
+          },
+          {
+            "query": "Where was shipment 04448 checked?",
+            "target_id": "0c6b3b7f-8ea9-500e-b774-f93b3dd76ef2",
+            "top_ids": [
+              "0c6b3b7f-8ea9-500e-b774-f93b3dd76ef2",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "46ca6e4e-a1ce-5265-96d8-9d147bca87cc",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "e0a06739-0abe-58ef-b0d0-25269697095a",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "f6ba5245-3dcd-5a45-af57-24cd1f710d05",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "cbd55b7d-34d3-530c-9c3d-edaef9fc3f09",
+              "00315e5d-a5c0-5140-a61b-e08dbbcecba6"
+            ],
+            "selected_ids": [
+              "0c6b3b7f-8ea9-500e-b774-f93b3dd76ef2",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "46ca6e4e-a1ce-5265-96d8-9d147bca87cc",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "e0a06739-0abe-58ef-b0d0-25269697095a",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.23923242399905575,
+            "query_embedding_seconds": 0.016729975999624003,
+            "dense_path_seconds": 0.2215665160001663,
+            "packing_seconds": 0.0018999169988092035
+          },
+          {
+            "query": "Where was shipment 00324 checked?",
+            "target_id": "de5e500e-71f7-5529-9d8f-aa835a82dea5",
+            "top_ids": [
+              "de5e500e-71f7-5529-9d8f-aa835a82dea5",
+              "abf72409-28a4-5b0f-a41a-50e3cc6d1608",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "4ddcc6a0-9318-5e5e-9814-82813e31a2ba",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "53440f33-669a-58c9-88ad-8ce5ddbb9a68",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "596c52a9-1153-573e-b2e1-95889d78921f",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "0b24c540-e19b-5eae-bdf7-6f29e8fda370"
+            ],
+            "selected_ids": [
+              "de5e500e-71f7-5529-9d8f-aa835a82dea5",
+              "abf72409-28a4-5b0f-a41a-50e3cc6d1608",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "4ddcc6a0-9318-5e5e-9814-82813e31a2ba",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "53440f33-669a-58c9-88ad-8ce5ddbb9a68"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.21133556699714973,
+            "query_embedding_seconds": 0.009400651000760263,
+            "dense_path_seconds": 0.19411300600040704,
+            "packing_seconds": 0.001864735000708606
+          },
+          {
+            "query": "Where was shipment 08743 checked?",
+            "target_id": "4314e9e0-64eb-50f2-a107-67dc9680ec16",
+            "top_ids": [
+              "4314e9e0-64eb-50f2-a107-67dc9680ec16",
+              "bbfda8d1-f33b-5d62-9f74-1d2f9ce333dc",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "90ce0c77-0a03-51bb-8c94-05d3564b54e0",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "14d097b1-d11b-5cd6-842c-f2c20e145dd8",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "f52078c1-de8d-5198-92b5-a60d353cb3e6",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "27dae0dc-8582-591d-be6e-5bf95e40cf70"
+            ],
+            "selected_ids": [
+              "4314e9e0-64eb-50f2-a107-67dc9680ec16",
+              "bbfda8d1-f33b-5d62-9f74-1d2f9ce333dc",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "90ce0c77-0a03-51bb-8c94-05d3564b54e0",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "14d097b1-d11b-5cd6-842c-f2c20e145dd8"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.21234033899963833,
+            "query_embedding_seconds": 0.008851969996612752,
+            "dense_path_seconds": 0.19517193999854499,
+            "packing_seconds": 0.0019306330032122787
+          },
+          {
+            "query": "Where was shipment 01025 checked?",
+            "target_id": "c8a57bf3-22da-5ee6-b34e-ed80cb21ee70",
+            "top_ids": [
+              "4ca413d4-0b18-55b7-a274-7140ada54845",
+              "c8a57bf3-22da-5ee6-b34e-ed80cb21ee70",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "d2916950-791f-5304-8392-9b33ea2d657a",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "26640fae-c6d9-5b04-b70d-9f7ad23a5597",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "cd4eecba-e5d9-53dd-8cb2-9df6de734d74",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "ef0104e8-8fcb-59a4-84ab-d34331567016"
+            ],
+            "selected_ids": [
+              "4ca413d4-0b18-55b7-a274-7140ada54845",
+              "c8a57bf3-22da-5ee6-b34e-ed80cb21ee70",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "d2916950-791f-5304-8392-9b33ea2d657a",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "26640fae-c6d9-5b04-b70d-9f7ad23a5597"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.21243927999967127,
+            "query_embedding_seconds": 0.010675131998141296,
+            "dense_path_seconds": 0.19529666300149984,
+            "packing_seconds": 0.0018672330006666016
+          },
+          {
+            "query": "Where was shipment 04460 checked?",
+            "target_id": "f7c3c0de-f4f1-55a5-b537-8278ae4b5ddf",
+            "top_ids": [
+              "f7c3c0de-f4f1-55a5-b537-8278ae4b5ddf",
+              "7387f9fc-0e29-50cc-a79a-e34cc251a72f",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "b81ea73f-c050-5e4b-876b-3a6522b44ba9",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "7bd0f3b8-c377-5a17-a5a4-0d98c8f6da96",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "26ef5943-fe26-56bc-8119-87e2152765bb",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "2de80560-7cd8-58bc-9f61-4b4344e2cece"
+            ],
+            "selected_ids": [
+              "f7c3c0de-f4f1-55a5-b537-8278ae4b5ddf",
+              "7387f9fc-0e29-50cc-a79a-e34cc251a72f",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "b81ea73f-c050-5e4b-876b-3a6522b44ba9",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "7bd0f3b8-c377-5a17-a5a4-0d98c8f6da96"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.21173015600288636,
+            "query_embedding_seconds": 0.00866249200043967,
+            "dense_path_seconds": 0.19455285500225727,
+            "packing_seconds": 0.0018800599973474164
+          },
+          {
+            "query": "Where was shipment 03291 checked?",
+            "target_id": "11384bab-a50d-5124-8c91-163f998d4855",
+            "top_ids": [
+              "11384bab-a50d-5124-8c91-163f998d4855",
+              "6d0d6709-c785-5e42-ba75-308519399541",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "1e9c7981-32b1-5324-b01b-8c1889516204",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "694bbe2d-aff0-50de-8246-4a6a6fe24d8f",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "a82d56aa-068a-529d-ba2a-a3e0e033ca9c",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "f676f969-7c48-5226-91d4-ae98078292a1"
+            ],
+            "selected_ids": [
+              "11384bab-a50d-5124-8c91-163f998d4855",
+              "6d0d6709-c785-5e42-ba75-308519399541",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "1e9c7981-32b1-5324-b01b-8c1889516204",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "694bbe2d-aff0-50de-8246-4a6a6fe24d8f"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.209887829998479,
+            "query_embedding_seconds": 0.00888775899875327,
+            "dense_path_seconds": 0.19373146500220173,
+            "packing_seconds": 0.001941001999512082
+          },
+          {
+            "query": "Where was shipment 05356 checked?",
+            "target_id": "d4b02f0f-2fa1-59d9-ae8f-96dc4c7dedb2",
+            "top_ids": [
+              "a3d134ac-ab3d-51cb-a58e-90a77ff077bc",
+              "d4b02f0f-2fa1-59d9-ae8f-96dc4c7dedb2",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "5241fde4-2211-5009-90c2-782fa139bc37",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "834951b1-f3c2-5646-84f6-96a31072f8f0",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "c24a5880-6ed5-5df0-81bb-7b274635d949",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "dbd90ea0-c1e0-5a96-8ad6-ce6df0730020"
+            ],
+            "selected_ids": [
+              "a3d134ac-ab3d-51cb-a58e-90a77ff077bc",
+              "d4b02f0f-2fa1-59d9-ae8f-96dc4c7dedb2",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "5241fde4-2211-5009-90c2-782fa139bc37",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "834951b1-f3c2-5646-84f6-96a31072f8f0"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.20963261900033103,
+            "query_embedding_seconds": 0.008741211000597104,
+            "dense_path_seconds": 0.19214639699930558,
+            "packing_seconds": 0.0019230120014981367
+          },
+          {
+            "query": "Where was shipment 07297 checked?",
+            "target_id": "33ed8217-19b4-5e1c-880b-41d70667a9d0",
+            "top_ids": [
+              "33ed8217-19b4-5e1c-880b-41d70667a9d0",
+              "48d74dc3-9963-522d-89db-f707591e72c5",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "8207a793-7b70-5bec-a6f3-36eacab186d7",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "32cce6da-dd65-540e-b3c5-a404c3b7bf8b",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "e621d87a-094b-53d2-a43f-4b6415c20068",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "871a7eb8-82dc-5912-9330-b590c0983d7e"
+            ],
+            "selected_ids": [
+              "33ed8217-19b4-5e1c-880b-41d70667a9d0",
+              "48d74dc3-9963-522d-89db-f707591e72c5",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "8207a793-7b70-5bec-a6f3-36eacab186d7",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "32cce6da-dd65-540e-b3c5-a404c3b7bf8b"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.21288193299915292,
+            "query_embedding_seconds": 0.008911232998798368,
+            "dense_path_seconds": 0.19475014400086366,
+            "packing_seconds": 0.0019315649988129735
+          },
+          {
+            "query": "Where was shipment 03410 checked?",
+            "target_id": "898afc6c-2814-524d-8f66-a0d8e4597151",
+            "top_ids": [
+              "898afc6c-2814-524d-8f66-a0d8e4597151",
+              "f18fd7b9-726f-5092-8476-b987f2946616",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "a82d56aa-068a-529d-ba2a-a3e0e033ca9c",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "786e897d-9323-55da-a367-d53c0ec8c6dd",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "08e2ae2a-8835-5df2-9fe9-f3559a7fd06a",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "e1ec3153-5dca-578b-b058-16b2bb602532"
+            ],
+            "selected_ids": [
+              "898afc6c-2814-524d-8f66-a0d8e4597151",
+              "f18fd7b9-726f-5092-8476-b987f2946616",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "a82d56aa-068a-529d-ba2a-a3e0e033ca9c",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "786e897d-9323-55da-a367-d53c0ec8c6dd"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.21337497499916935,
+            "query_embedding_seconds": 0.012219422002090141,
+            "dense_path_seconds": 0.19719637299931492,
+            "packing_seconds": 0.0018127479997929186
+          },
+          {
+            "query": "Where was shipment 05964 checked?",
+            "target_id": "dbd016ee-5ff6-53ea-9b88-2c25a49674ac",
+            "top_ids": [
+              "dbd016ee-5ff6-53ea-9b88-2c25a49674ac",
+              "7700aa42-9b2d-5c41-b57e-83610e7f2438",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "debe463f-2bc7-57b6-be5d-28b466a57f1f",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "c5851514-fbf5-5583-ac58-9295571051eb",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "834951b1-f3c2-5646-84f6-96a31072f8f0",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "ba132375-9c77-5b8f-9f6e-a17a9c858a88"
+            ],
+            "selected_ids": [
+              "dbd016ee-5ff6-53ea-9b88-2c25a49674ac",
+              "7700aa42-9b2d-5c41-b57e-83610e7f2438",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "debe463f-2bc7-57b6-be5d-28b466a57f1f",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "c5851514-fbf5-5583-ac58-9295571051eb"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.23230178499943577,
+            "query_embedding_seconds": 0.00920393400156172,
+            "dense_path_seconds": 0.2150087270019867,
+            "packing_seconds": 0.001930171001731651
+          },
+          {
+            "query": "Where was shipment 03234 checked?",
+            "target_id": "70c7f121-c792-5a05-ad9b-b0a3e7c8e687",
+            "top_ids": [
+              "61e5d66c-7ce9-5ba2-8d74-517d22577b83",
+              "70c7f121-c792-5a05-ad9b-b0a3e7c8e687",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "abdce0ca-244a-5041-adbd-60a3ae9d07db",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "072c5e0f-ae88-5bc6-ad9c-939cacf46f6a",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "ec9a5f3f-4f64-55ae-b986-1f51e7484353",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "30b493c3-5668-57c6-be70-24e10ec23e78"
+            ],
+            "selected_ids": [
+              "61e5d66c-7ce9-5ba2-8d74-517d22577b83",
+              "70c7f121-c792-5a05-ad9b-b0a3e7c8e687",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "abdce0ca-244a-5041-adbd-60a3ae9d07db",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "072c5e0f-ae88-5bc6-ad9c-939cacf46f6a"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.2119632649992127,
+            "query_embedding_seconds": 0.012748148998070974,
+            "dense_path_seconds": 0.19478032999904826,
+            "packing_seconds": 0.0018721119995461777
+          },
+          {
+            "query": "Where was shipment 06943 checked?",
+            "target_id": "4e273bd1-67f7-52ec-af90-f6f46eb66758",
+            "top_ids": [
+              "08463752-5fb6-53a0-8960-5624b2db33a3",
+              "4e273bd1-67f7-52ec-af90-f6f46eb66758",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "4c155203-24b2-5c22-8aac-d5ea3758a355",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "1e1d484d-9732-5824-b2a8-46361d05359c",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "e9fabb50-a2be-5a7f-ae72-9526b703e661",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "31155a60-7b09-5252-9af1-07656023f295"
+            ],
+            "selected_ids": [
+              "08463752-5fb6-53a0-8960-5624b2db33a3",
+              "4e273bd1-67f7-52ec-af90-f6f46eb66758",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "4c155203-24b2-5c22-8aac-d5ea3758a355",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "1e1d484d-9732-5824-b2a8-46361d05359c"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.2785636369990243,
+            "query_embedding_seconds": 0.008710398997209268,
+            "dense_path_seconds": 0.23632758099847706,
+            "packing_seconds": 0.0037769049995404202
+          },
+          {
+            "query": "Where was shipment 07430 checked?",
+            "target_id": "d691fd5b-dff3-555b-a32c-4350e488df6d",
+            "top_ids": [
+              "d4e590ca-c3d9-5d3f-96cf-aee67d3a0a09",
+              "d691fd5b-dff3-555b-a32c-4350e488df6d",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "f612983d-1033-5891-9b69-406686b83e9b",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "d919e6b1-3237-5867-9cce-7b9f1c3eaf1a",
+              "0020d4b7-f09d-59ef-8a3a-0048f46b904e",
+              "3b86c2e3-b4b9-5583-9b5f-fd29af5fed23",
+              "0020f2f3-0fbf-5382-b1ea-943a6acf884e",
+              "24938cbc-e6c7-5cfc-8c46-a984fe8f49d8"
+            ],
+            "selected_ids": [
+              "d4e590ca-c3d9-5d3f-96cf-aee67d3a0a09",
+              "d691fd5b-dff3-555b-a32c-4350e488df6d",
+              "0002f721-4550-563d-85f9-e82ac36d01ff",
+              "f612983d-1033-5891-9b69-406686b83e9b",
+              "0015afc0-6506-5c36-8a7c-dee12f68f1c1",
+              "d919e6b1-3237-5867-9cce-7b9f1c3eaf1a"
+            ],
+            "recall_at_10": 1,
+            "precision_at_10": 0.1,
+            "seconds": 0.2286559810017934,
+            "query_embedding_seconds": 0.014473387000180082,
+            "dense_path_seconds": 0.2107534989991109,
+            "packing_seconds": 0.001912593997985823
+          }
+        ]
+      },
+      "recall_at_10": 1.0,
+      "precision_at_10": 0.1,
+      "retrieval_p50": 0.21197763999953168,
+      "retrieval_p95": 0.21788067700254032,
+      "retrieval_p99": 0.3304681449990312,
+      "packing_p50": 0.0018850100022973493,
+      "packing_p95": 0.0019379820005269721,
+      "packing_p99": 0.001962423000804847,
+      "dense_path_p50": 0.19476259300063248,
+      "dense_path_p95": 0.1998075230003451,
+      "dense_path_p99": 0.2193194350002159,
+      "query_embedding_p50": 0.008949136001319857,
+      "query_embedding_p95": 0.012901762002002215,
+      "query_embedding_p99": 0.01416311800130643
+    }
+  ],
+  "source_commit": "8a897cb58752c6d6a129dcb7a7a595e9481e9216",
+  "configuration": {
+    "temporal": true,
+    "compression": false,
+    "agentic": false,
+    "corrective": false,
+    "graph": false
+  }
+}
