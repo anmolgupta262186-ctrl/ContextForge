@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import Depends, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend.auth import LOCAL_HOSTS, Sessions, router as auth_router, scope
@@ -18,7 +18,7 @@ from backend.limits import BodyLimit
 from contextforge import conversations
 from contextforge.budget import pack
 from contextforge.index import Index
-from contextforge.memory import Fact, create, delete, edit, one
+from contextforge.memory import Fact, create, delete, edit, one, public_record
 from contextforge.retrieval import retrieve
 from contextforge.storage import Database
 from contextforge.workflow import Workflow
@@ -194,7 +194,7 @@ def add(fact: Fact, w=Depends(scope)):
                 semantic_matches=lambda: app.state.index.search(w, fact.content, limit=3),
             )
         app.state.index.reconcile()
-    return result
+    return public_record(result)
 
 
 @app.get(ROOT + "/memories")
@@ -206,7 +206,7 @@ def memories(
 ):
     with app.state.db.connect() as db:
         return [
-            dict(r)
+            public_record(dict(r))
             for r in db.execute(
                 """SELECT * FROM memories WHERE workspace=? AND (? IS NULL OR kind=?)
             ORDER BY created DESC,id LIMIT ? OFFSET ?""",
@@ -224,7 +224,7 @@ def detail(memory: str, w=Depends(scope)):
             (w, memory),
         )
         return dict(
-            row,
+            public_record(row),
             revisions=[dict(dict(r), snapshot=json.loads(r["snapshot"])) for r in rows],
         )
 
@@ -236,6 +236,8 @@ class MemoryPatch(BaseModel):
     subject: str | None = Field(default=None, max_length=100)
     attribute: str | None = Field(default=None, max_length=100)
     importance: float | None = Field(default=None, ge=0, le=1)
+    valid_from: AwareDatetime | None = None
+    valid_until: AwareDatetime | None = None
     expected_version: int | None = Field(default=None, ge=1)
 
 
@@ -256,7 +258,7 @@ def change(memory: str, patch: MemoryPatch, w=Depends(scope)):
             values.update(changes)
             result = edit(db, w, memory, Fact.model_validate(values))
         app.state.index.reconcile()
-    return result
+    return public_record(result)
 
 
 @app.delete(ROOT + "/memories/{memory}")

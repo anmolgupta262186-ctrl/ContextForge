@@ -6,11 +6,13 @@ from difflib import SequenceMatcher
 from typing import Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+
+from .temporal import fact_timing, stamp, state
 
 
 def now():
-    return datetime.now(UTC).isoformat()
+    return stamp(datetime.now(UTC))
 
 
 def uid():
@@ -27,6 +29,36 @@ class Fact(BaseModel):
     subject: str = Field(default="", max_length=100)
     attribute: str = Field(default="", max_length=100)
     importance: float = Field(default=0.5, ge=0, le=1)
+    valid_from: AwareDatetime | None = None
+    valid_until: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def validate_period(self):
+        if self.valid_from and self.valid_until and self.valid_from >= self.valid_until:
+            raise ValueError("Validity end must follow validity start")
+        return self
+
+
+def public_record(row, clock=None):
+    return dict(row, temporal_state=state(row, clock or now()))
+
+
+def bounds(fact):
+    return tuple(stamp(value) if value is not None else None
+                 for value in (fact.valid_from, fact.valid_until))
+
+
+def overlaps(start, end, row, recorded):
+    # A retrospective bounded claim can coexist with a later undated observation.
+    # The observation timestamp is only a conflict check, never a stored boundary.
+    if end and not row["valid_from"] and not row["valid_until"] and end <= row["created"]:
+        return False
+    if not start and not end and row["valid_until"] and row["valid_until"] <= recorded:
+        return False
+    return not (
+        (end and row["valid_from"] and end <= row["valid_from"])
+        or (start and row["valid_until"] and start >= row["valid_until"])
+    )
 
 
 def records(db, workspace, status=None):
@@ -89,21 +121,48 @@ def exact_content(db, workspace, normalized_texts):
 def create(
     db, workspace, fact, source=None, explicit_update=False, semantic_matches=()
 ):
+    recorded = now()
+    if source:
+        message = db.execute(
+            "SELECT created FROM messages WHERE workspace=? AND id=?", (workspace, source)
+        ).fetchone()
+        if message is None:
+            raise KeyError("Source unavailable")
+        recorded = stamp(datetime.fromisoformat(message["created"]))
+    start, end, note, transition = fact_timing(fact.content, recorded)
+    if explicit_update and not source and note is None and not start and not end:
+        start, transition = recorded, True
+    if {"valid_from", "valid_until"} & fact.model_fields_set:
+        start, end = bounds(fact)
+        if start or end:
+            note = None
+        transition = transition and start is not None
     normalized = normalized_content(fact.content)
-    status = "active"
-    with_review = "('active','review')" if source else "('active')"
+    status = "review" if note else "active"
     rows = [
         (dict(row), normalized_content(row["content"]))
         for row in db.execute(
-            f"SELECT * FROM memories WHERE workspace=? AND status IN {with_review} ORDER BY created,id",
+            """SELECT * FROM memories WHERE workspace=? AND (
+                status IN ('active','review') OR valid_until IS NOT NULL
+            ) ORDER BY created,id""",
             (workspace,),
         )
+        if overlaps(start, end, row, recorded)
     ]
     for row, text in rows:
-        if normalized == text:
+        if normalized != text:
+            continue
+        same_period = (start, end, note) == (
+            row["valid_from"], row["valid_until"], row["temporal_note"]
+        )
+        same_current_transition = (
+            transition and start == recorded and end is None
+            and state(row, recorded) == "active" and row["valid_until"] is None
+        )
+        if same_period or same_current_transition:
             return row
     if callable(semantic_matches):
-        semantic_matches = semantic_matches() if rows else ()
+        semantic_matches = semantic_matches() if rows and status == "active" else ()
     near_versions = {
         (str(point.id), point.payload["version"])
         for point in semantic_matches
@@ -111,7 +170,7 @@ def create(
     }
     replaced = []
     for row, text in rows:
-        if row["status"] != "active":
+        if row["status"] == "review" or normalized == text:
             continue
         keyed = (
             fact.subject
@@ -120,40 +179,38 @@ def create(
             == (row["subject"].casefold(), row["attribute"].casefold())
         )
         if keyed:
-            if explicit_update and (source is None or source != row["source"]):
+            previous_observation = row["valid_from"] or stamp(datetime.fromisoformat(row["created"]))
+            if (transition and start and start <= recorded and start > previous_observation
+                    and row["status"] == "active" and (source is None or source != row["source"])):
                 replaced.append(row)
             else:
                 status = "review"
+                note = note or "overlapping values"
         elif (row["id"], row["version"]) in near_versions or near_text(normalized, text):
-            # Nearly identical values can be contradictory; preserve both for review.
             status = "review"
+            note = note or "possible conflicting value"
+
     memory = uid()
-    stamp = now()
+    created = now()
     if status == "active" and len(replaced) == 1:
         row = replaced[0]
         revise(db, row, "superseded")
         db.execute(
-            "UPDATE memories SET status='superseded',version=version+1,updated=? WHERE workspace=? AND id=?",
-            (stamp, workspace, row["id"]),
+            """UPDATE memories SET status='superseded',valid_until=?,version=version+1,updated=?
+               WHERE workspace=? AND id=?""",
+            (start, created, workspace, row["id"]),
         )
         enqueue(db, workspace, row["id"], row["version"] + 1)
     elif replaced:
         status = "review"
+        note = note or "multiple possible predecessors"
     db.execute(
-        """INSERT INTO memories(id,workspace,content,kind,subject,attribute,importance,status,version,source,created,updated)
-                  VALUES(?,?,?,?,?,?,?,?,1,?,?,?)""",
+        """INSERT INTO memories(id,workspace,content,kind,subject,attribute,importance,
+                                status,version,source,created,updated,valid_from,valid_until,temporal_note)
+           VALUES(?,?,?,?,?,?,?,?,1,?,?,?,?,?,?)""",
         (
-            memory,
-            workspace,
-            fact.content,
-            fact.kind,
-            fact.subject,
-            fact.attribute,
-            fact.importance,
-            status,
-            source,
-            stamp,
-            stamp,
+            memory, workspace, fact.content, fact.kind, fact.subject, fact.attribute,
+            fact.importance, status, source, created, created, start, end, note,
         ),
     )
     enqueue(db, workspace, memory, 1)
@@ -162,9 +219,12 @@ def create(
 
 def edit(db, workspace, memory, fact):
     row = one(db, workspace, memory)
+    start, end = bounds(fact)
+    if not ({"valid_from", "valid_until"} & fact.model_fields_set):
+        start, end = row["valid_from"], row["valid_until"]
     revise(db, row, "manual edit")
     db.execute(
-        """UPDATE memories SET content=?,kind=?,subject=?,attribute=?,importance=?,updated=?,version=version+1
+        """UPDATE memories SET content=?,kind=?,subject=?,attribute=?,importance=?,valid_from=?,valid_until=?,updated=?,version=version+1
                   WHERE workspace=? AND id=?""",
         (
             fact.content,
@@ -172,6 +232,8 @@ def edit(db, workspace, memory, fact):
             fact.subject,
             fact.attribute,
             fact.importance,
+            start,
+            end,
             now(),
             workspace,
             memory,

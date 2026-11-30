@@ -15,7 +15,7 @@ class Database:
         with self.connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            migrations = ("schema.sql", "schema_v2.sql", "schema_v3.sql")
+            migrations = ("schema.sql", "schema_v2.sql", "schema_v3.sql", "schema_v4.sql")
             if version > len(migrations):
                 raise RuntimeError("Database requires a newer ContextForge version")
             for filename in migrations[version:]:

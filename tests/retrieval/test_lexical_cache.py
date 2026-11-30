@@ -26,8 +26,8 @@ def test_cache_reuse_and_scoped_mutation_invalidation(store, monkeypatch):
         create(db, "bob", Fact(content="Ledger uses a private engine"))
     clock = datetime.now(UTC)
 
-    def read(workspace="alice", strategy="contextforge"):
-        return retrieval.retrieve(database, index, workspace, "ledger", clock=clock, strategy=strategy)
+    def read(workspace="alice", strategy="contextforge", instant=None):
+        return retrieval.retrieve(database, index, workspace, "ledger", clock=instant or clock, strategy=strategy)
 
     assert [row["id"] for row in read()] == [old["id"]]
     assert read()[0]["content"] == old["content"]
@@ -59,11 +59,11 @@ def test_cache_reuse_and_scoped_mutation_invalidation(store, monkeypatch):
             db, "alice", Fact(content="Ledger uses SQLite", subject="ledger", attribute="storage"),
             explicit_update=True,
         )
-    assert [row["id"] for row in read()] == [revised["id"]]
+    assert [row["id"] for row in read(instant=datetime.now(UTC))] == [revised["id"]]
     assert read("bob") == bob
     with Database(database.path.parent).connect() as db:
         edit(db, "alice", revised["id"], Fact(content="Ledger stores JSON"))
-    assert read()[0]["content"] == "Ledger stores JSON"
+    assert read(instant=datetime.now(UTC))[0]["content"] == "Ledger stores JSON"
     with database.connect() as db:
         delete(db, "alice", revised["id"])
     assert read() == []

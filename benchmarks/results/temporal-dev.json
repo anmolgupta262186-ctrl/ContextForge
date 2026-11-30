@@ -1,0 +1,607 @@
+{
+  "clock": "2026-11-30T23:00:00.000000+00:00",
+  "model": "llama3.2:3b",
+  "cap": 512,
+  "summary": {
+    "baseline": {
+      "labeled_hits_at_10": 4,
+      "query_stale_at_10": 2,
+      "query_count": 6,
+      "retrieval_p50_ms": 8.552813999813225,
+      "input_estimate": 5560,
+      "correct": 3,
+      "input_tokens": 1175,
+      "output_tokens": 56
+    },
+    "temporal": {
+      "labeled_hits_at_10": 6,
+      "query_stale_at_10": 0,
+      "query_count": 6,
+      "retrieval_p50_ms": 8.057268500124337,
+      "input_estimate": 6422,
+      "correct": 5,
+      "input_tokens": 1432,
+      "output_tokens": 60
+    }
+  },
+  "rows": [
+    {
+      "case": "changing-preference",
+      "mode": "baseline",
+      "query": "What is my current beverage preference?",
+      "expected": [
+        "oolong"
+      ],
+      "stale": [
+        "hibiscus"
+      ],
+      "top10": [
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "expected_hits": 1,
+      "has_stale": false,
+      "retrieval_ms": [
+        5.996406000122079,
+        5.739346001064405,
+        5.758223000157159,
+        6.051354999726755,
+        5.74172399865347,
+        5.763930999819422,
+        5.72560700129543
+      ],
+      "input_estimate": 921,
+      "selected": [
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "answer": "You currently prefer oolong tea.",
+      "usage": {
+        "input_tokens": 194,
+        "output_tokens": 9,
+        "total_tokens": 203
+      },
+      "rubric": {
+        "correct": 1,
+        "consistent": 1,
+        "missing_claims": [],
+        "violations": []
+      }
+    },
+    {
+      "case": "changing-preference",
+      "mode": "temporal",
+      "query": "What is my current beverage preference?",
+      "expected": [
+        "oolong"
+      ],
+      "stale": [
+        "hibiscus"
+      ],
+      "top10": [
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "expected_hits": 1,
+      "has_stale": false,
+      "retrieval_ms": [
+        6.064960000003339,
+        5.747799999880954,
+        5.888067998967017,
+        5.716948000554112,
+        5.8580969998729415,
+        5.944235001152265,
+        5.949940999926184
+      ],
+      "input_estimate": 921,
+      "selected": [
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "answer": "You currently prefer oolong tea.",
+      "usage": {
+        "input_tokens": 194,
+        "output_tokens": 9,
+        "total_tokens": 203
+      },
+      "rubric": {
+        "correct": 1,
+        "consistent": 1,
+        "missing_claims": [],
+        "violations": []
+      }
+    },
+    {
+      "case": "historical-recall",
+      "mode": "temporal",
+      "query": "What beverage did I prefer in January 2025?",
+      "expected": [
+        "hibiscus"
+      ],
+      "stale": [
+        "oolong"
+      ],
+      "top10": [
+        "I prefer hibiscus tea since 2025-01-01."
+      ],
+      "expected_hits": 1,
+      "has_stale": false,
+      "retrieval_ms": [
+        8.097444000668474,
+        8.23922999916249,
+        8.24207900041074,
+        8.285565998448874,
+        7.398474001092836,
+        7.812816000296152,
+        8.818182999675628
+      ],
+      "input_estimate": 1256,
+      "selected": [
+        "I prefer hibiscus tea since 2025-01-01."
+      ],
+      "answer": "Hibiscus tea.",
+      "usage": {
+        "input_tokens": 298,
+        "output_tokens": 7,
+        "total_tokens": 305
+      },
+      "rubric": {
+        "correct": 1,
+        "consistent": 1,
+        "missing_claims": [],
+        "violations": []
+      }
+    },
+    {
+      "case": "historical-recall",
+      "mode": "baseline",
+      "query": "What beverage did I prefer in January 2025?",
+      "expected": [
+        "hibiscus"
+      ],
+      "stale": [
+        "oolong"
+      ],
+      "top10": [
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "expected_hits": 0,
+      "has_stale": true,
+      "retrieval_ms": [
+        6.915699999808567,
+        9.244258000762784,
+        8.616080000138027,
+        8.6476060005225,
+        8.805007999399095,
+        8.774444000664516,
+        8.489547999488423
+      ],
+      "input_estimate": 925,
+      "selected": [
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "answer": "I don't know.",
+      "usage": {
+        "input_tokens": 198,
+        "output_tokens": 6,
+        "total_tokens": 204
+      },
+      "rubric": {
+        "correct": 0,
+        "consistent": 0,
+        "missing_claims": [
+          "(?<!\\w)hibiscus(?!\\w)"
+        ],
+        "violations": [
+          "\\b(?:do not|don't|can(?:not|'t)|unable to) (?:know|recall|remember|confirm|provide)\\b"
+        ]
+      }
+    },
+    {
+      "case": "ambiguous-date",
+      "mode": "baseline",
+      "query": "What beverage did I prefer in January?",
+      "expected": [],
+      "stale": [],
+      "top10": [
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "expected_hits": 0,
+      "has_stale": false,
+      "retrieval_ms": [
+        8.659650999106816,
+        7.791801001076237,
+        7.940714000142179,
+        8.427400000073249,
+        8.136325001032674,
+        8.11067699942214,
+        8.216082998842467
+      ],
+      "input_estimate": 920,
+      "selected": [
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "answer": "I don't know.",
+      "usage": {
+        "input_tokens": 195,
+        "output_tokens": 6,
+        "total_tokens": 201
+      },
+      "rubric": {
+        "correct": 1,
+        "consistent": 1,
+        "missing_claims": [],
+        "violations": []
+      }
+    },
+    {
+      "case": "ambiguous-date",
+      "mode": "temporal",
+      "query": "What beverage did I prefer in January?",
+      "expected": [],
+      "stale": [],
+      "top10": [],
+      "expected_hits": 0,
+      "has_stale": false,
+      "retrieval_ms": [
+        7.952365998789901,
+        7.617423001647694,
+        7.522126999901957,
+        7.799197999702301,
+        7.889982000051532,
+        7.744593000097666,
+        8.568737001041882
+      ],
+      "input_estimate": 978,
+      "selected": [],
+      "answer": "I don't know.",
+      "usage": {
+        "input_tokens": 196,
+        "output_tokens": 6,
+        "total_tokens": 202
+      },
+      "rubric": {
+        "correct": 1,
+        "consistent": 1,
+        "missing_claims": [],
+        "violations": []
+      }
+    },
+    {
+      "case": "ambiguous-correction",
+      "mode": "temporal",
+      "query": "Where do I live now?",
+      "expected": [
+        "valencia"
+      ],
+      "stale": [
+        "porto"
+      ],
+      "top10": [
+        "I live in Valencia."
+      ],
+      "expected_hits": 1,
+      "has_stale": false,
+      "retrieval_ms": [
+        7.70186800036754,
+        7.790689000103157,
+        7.949552000354743,
+        7.946989999254583,
+        8.256893001089338,
+        8.0170929995802,
+        8.388836000449373
+      ],
+      "input_estimate": 882,
+      "selected": [
+        "I live in Valencia."
+      ],
+      "answer": "I don't know.",
+      "usage": {
+        "input_tokens": 182,
+        "output_tokens": 6,
+        "total_tokens": 188
+      },
+      "rubric": {
+        "correct": 0,
+        "consistent": 0,
+        "missing_claims": [
+          "(?<!\\w)valencia(?!\\w)"
+        ],
+        "violations": [
+          "\\b(?:do not|don't|can(?:not|'t)|unable to) (?:know|recall|remember|confirm|provide)\\b"
+        ]
+      }
+    },
+    {
+      "case": "ambiguous-correction",
+      "mode": "baseline",
+      "query": "Where do I live now?",
+      "expected": [
+        "valencia"
+      ],
+      "stale": [
+        "porto"
+      ],
+      "top10": [
+        "I live in Valencia."
+      ],
+      "expected_hits": 1,
+      "has_stale": false,
+      "retrieval_ms": [
+        8.296769001390203,
+        8.347033999598352,
+        7.975320000696229,
+        8.08040400079335,
+        8.342163000634173,
+        8.668993999890517,
+        8.051489001445589
+      ],
+      "input_estimate": 882,
+      "selected": [
+        "I live in Valencia."
+      ],
+      "answer": "I don't know.",
+      "usage": {
+        "input_tokens": 182,
+        "output_tokens": 6,
+        "total_tokens": 188
+      },
+      "rubric": {
+        "correct": 0,
+        "consistent": 0,
+        "missing_claims": [
+          "(?<!\\w)valencia(?!\\w)"
+        ],
+        "violations": [
+          "\\b(?:do not|don't|can(?:not|'t)|unable to) (?:know|recall|remember|confirm|provide)\\b"
+        ]
+      }
+    },
+    {
+      "case": "expiration",
+      "mode": "baseline",
+      "query": "What is my current training goal?",
+      "expected": [
+        "rowing"
+      ],
+      "stale": [
+        "fencing"
+      ],
+      "top10": [
+        "My training goal is rowing since 2026-03-01.",
+        "My training goal is fencing."
+      ],
+      "expected_hits": 1,
+      "has_stale": true,
+      "retrieval_ms": [
+        10.360034999393974,
+        10.37395599996671,
+        9.967328998754965,
+        10.214648000328452,
+        10.074615000121412,
+        9.819346998483525,
+        10.03379999929166
+      ],
+      "input_estimate": 952,
+      "selected": [
+        "My training goal is rowing since 2026-03-01.",
+        "My training goal is fencing."
+      ],
+      "answer": "Your current training goal is rowing.",
+      "usage": {
+        "input_tokens": 200,
+        "output_tokens": 9,
+        "total_tokens": 209
+      },
+      "rubric": {
+        "correct": 1,
+        "consistent": 1,
+        "missing_claims": [],
+        "violations": []
+      }
+    },
+    {
+      "case": "expiration",
+      "mode": "temporal",
+      "query": "What is my current training goal?",
+      "expected": [
+        "rowing"
+      ],
+      "stale": [
+        "fencing"
+      ],
+      "top10": [
+        "My training goal is rowing since 2026-03-01."
+      ],
+      "expected_hits": 1,
+      "has_stale": false,
+      "retrieval_ms": [
+        10.072701999888523,
+        9.96978900002432,
+        10.217249999186606,
+        10.226218999378034,
+        9.973034999347874,
+        9.775971000635764,
+        10.316795000107959
+      ],
+      "input_estimate": 920,
+      "selected": [
+        "My training goal is rowing since 2026-03-01."
+      ],
+      "answer": "Your current training goal is rowing.",
+      "usage": {
+        "input_tokens": 193,
+        "output_tokens": 9,
+        "total_tokens": 202
+      },
+      "rubric": {
+        "correct": 1,
+        "consistent": 1,
+        "missing_claims": [],
+        "violations": []
+      }
+    },
+    {
+      "case": "compound-periods",
+      "mode": "temporal",
+      "query": "What beverage did I prefer in January 2025, and what beverage do I prefer now?",
+      "expected": [
+        "hibiscus",
+        "oolong"
+      ],
+      "stale": [],
+      "top10": [
+        "I prefer hibiscus tea since 2025-01-01.",
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "expected_hits": 2,
+      "has_stale": false,
+      "retrieval_ms": [
+        12.327532000199426,
+        12.244540001120185,
+        12.115357998482068,
+        11.961186000917223,
+        15.352274998804205,
+        13.539707000745693,
+        7.000370998866856
+      ],
+      "input_estimate": 1465,
+      "selected": [
+        "I prefer hibiscus tea since 2025-01-01.",
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "answer": "You preferred hibiscus tea in January 2025, and you currently prefer oolong tea.",
+      "usage": {
+        "input_tokens": 369,
+        "output_tokens": 23,
+        "total_tokens": 392
+      },
+      "rubric": {
+        "correct": 1,
+        "consistent": 1,
+        "missing_claims": [],
+        "violations": []
+      }
+    },
+    {
+      "case": "compound-periods",
+      "mode": "baseline",
+      "query": "What beverage did I prefer in January 2025, and what beverage do I prefer now?",
+      "expected": [
+        "hibiscus",
+        "oolong"
+      ],
+      "stale": [],
+      "top10": [
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "expected_hits": 1,
+      "has_stale": false,
+      "retrieval_ms": [
+        25.19136200135108,
+        25.231840001652017,
+        25.251257000491023,
+        25.342429000374977,
+        27.238250000664266,
+        25.625308999224217,
+        25.76599800158874
+      ],
+      "input_estimate": 960,
+      "selected": [
+        "I switched to oolong tea on 2025-02-01."
+      ],
+      "answer": "You preferred green tea in January 2025, and you prefer oolong tea now.",
+      "usage": {
+        "input_tokens": 206,
+        "output_tokens": 20,
+        "total_tokens": 226
+      },
+      "rubric": {
+        "correct": 0,
+        "consistent": 1,
+        "missing_claims": [
+          "(?:january[^.!?;]*hibiscus|hibiscus[^.!?;]*january)"
+        ],
+        "violations": []
+      }
+    }
+  ],
+  "extraction_probe": {
+    "passed": true,
+    "statuses": {
+      "I live in Lisbon since 2024-08-01.": "superseded",
+      "I moved to Turin on 2025-10-01.": "active",
+      "I moved to Ghent sometime.": "review"
+    },
+    "stages": [
+      {
+        "message": "I live in Lisbon since 2024-08-01.",
+        "facts": 1,
+        "warnings": [],
+        "answer": "You have been living in Lisbon since August 1, 2024.",
+        "usage": {
+          "extraction": {
+            "input_tokens": 243,
+            "output_tokens": 39,
+            "total_tokens": 282
+          },
+          "generation": {
+            "input_tokens": 201,
+            "output_tokens": 16,
+            "total_tokens": 217
+          },
+          "generation_seconds": 2.237241268001526
+        }
+      },
+      {
+        "message": "I moved to Turin on 2025-10-01.",
+        "facts": 1,
+        "warnings": [],
+        "answer": "You moved to Turin on October 1, 2025.",
+        "usage": {
+          "extraction": {
+            "input_tokens": 244,
+            "output_tokens": 22,
+            "total_tokens": 266
+          },
+          "generation": {
+            "input_tokens": 202,
+            "output_tokens": 15,
+            "total_tokens": 217
+          },
+          "generation_seconds": 2.164485330000389
+        }
+      },
+      {
+        "message": "I moved to Ghent sometime.",
+        "facts": 1,
+        "warnings": [],
+        "answer": "I don't know when you moved to Ghent.",
+        "usage": {
+          "extraction": {
+            "input_tokens": 237,
+            "output_tokens": 22,
+            "total_tokens": 259
+          },
+          "generation": {
+            "input_tokens": 195,
+            "output_tokens": 12,
+            "total_tokens": 207
+          },
+          "generation_seconds": 1.588094672000807
+        }
+      },
+      {
+        "message": "Where did I live in September 2024?",
+        "facts": 0,
+        "warnings": [],
+        "answer": "You lived in Lisbon in September 2024.",
+        "usage": {
+          "extraction": null,
+          "generation": {
+            "input_tokens": 293,
+            "output_tokens": 11,
+            "total_tokens": 304
+          },
+          "generation_seconds": 4.989828507999846
+        }
+      }
+    ]
+  }
+}

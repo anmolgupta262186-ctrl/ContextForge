@@ -42,6 +42,12 @@ def test_lifecycle(store):
     index.reconcile()
     index.rebuild()
     index.reconcile()
+    assert index.client.count("memories").count == 1
+    assert not index.search("alice", "tea")
+    assert row["id"] in {r["id"] for r in retrieve(database, index, "alice", "Previously, what tea did I prefer?")}
+    with database.connect() as conn:
+        delete(conn, "alice", row["id"])
+    index.reconcile()
     assert index.client.count("memories").count == 0
 
 

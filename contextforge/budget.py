@@ -3,6 +3,7 @@ from time import perf_counter
 
 from .compression import compress, evidence_size
 from .memory import normalized_content
+from .retrieval import explicitly_current, temporal_views
 
 SYSTEM = (
     "Respond directly and naturally to the final user message. Preceding JSON with "
@@ -19,14 +20,25 @@ LIMIT = 8192
 OUTPUT = 256
 
 
-def messages(query, history, selected):
+TEMPORAL_SYSTEM = (
+    " Use each memory only for its matching question clause and stated validity. "
+    "A missing boundary is unknown. For a period without evidence, say you don't know."
+)
+
+
+def messages(query, history, selected, temporal_question=False):
+    system = SYSTEM + TEMPORAL_SYSTEM if temporal_question else SYSTEM
     if not history and not selected:
-        return [("system", SYSTEM), ("human", query)]
+        return [("system", system), ("human", query)]
     data = json.dumps(
-        {"prior_evidence": [r["content"] for r in selected], "recent_turns": history},
+        {"prior_evidence": [
+            {"content": r["content"], "valid_from": r["valid_from"],
+             "valid_until": r["valid_until"], "matches": r["temporal_matches"]}
+            if "temporal_matches" in r else r["content"] for r in selected
+        ], "recent_turns": history},
         ensure_ascii=False,
     )
-    return [("system", SYSTEM), ("human", data), ("human", query)]
+    return [("system", system), ("human", data), ("human", query)]
 
 
 def estimate(prompt):
@@ -34,13 +46,20 @@ def estimate(prompt):
     return 64 + sum(16 + len(text.encode()) for _, text in prompt)
 
 
-def pack(query, history, candidates, cap, fixed_budget=False, *, compression=False):
+def pack(query, history, candidates, cap, fixed_budget=False, *, compression=False, temporal=True):
     words = len(query.split())
     adaptive = 4096 if words > 80 else 2048 if words > 25 else 512 if words > 5 else 256
-    history = list(history)
-    while history and estimate(messages(query, history, [])) + OUTPUT > LIMIT:
+    temporal_question = temporal and any(
+        period.mode != "current" for _, period, _ in temporal_views(query)
+    )
+    history = [] if temporal_question or (temporal and explicitly_current(query)) else list(history)
+
+    def render(evidence):
+        return messages(query, history, evidence, temporal_question)
+
+    while history and estimate(render([])) + OUTPUT > LIMIT:
         history.pop(0)
-    base = estimate(messages(query, history, []))
+    base = estimate(render([]))
     budget = min(cap, cap if fixed_budget else adaptive, LIMIT - OUTPUT - base)
     if budget < 0:
         raise ValueError("Question exceeds model context capacity")
@@ -51,6 +70,8 @@ def pack(query, history, candidates, cap, fixed_budget=False, *, compression=Fal
         reason = candidate["reason"]
         if reason == "candidate":
             normalized = normalized_content(candidate["content"])
+            if "temporal_matches" in candidate:
+                normalized = (normalized, candidate["valid_from"], candidate["valid_until"])
             if normalized in seen:
                 reason = "duplicate"
             else:
@@ -65,7 +86,7 @@ def pack(query, history, candidates, cap, fixed_budget=False, *, compression=Fal
                             candidate, content=content, compression_saved_tokens=saved
                         )
                     compression_seconds += perf_counter() - started
-                if estimate(messages(query, history, [*selected, evidence])) - base > budget:
+                if estimate(render([*selected, evidence])) - base > budget:
                     reason = "budget"
                 else:
                     reason = "selected"
@@ -76,7 +97,7 @@ def pack(query, history, candidates, cap, fixed_budget=False, *, compression=Fal
                         saved_tokens += saved
                         candidate = evidence
         trace.append(dict(candidate, reason=reason))
-    prompt = messages(query, history, selected)
+    prompt = render(selected)
     count = estimate(prompt)
     result = {
         "candidates": trace,

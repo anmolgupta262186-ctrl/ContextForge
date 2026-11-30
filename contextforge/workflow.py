@@ -18,6 +18,7 @@ from .memory import (
     now,
 )
 from .retrieval import retrieve
+from .temporal import fact_timing
 
 
 class StatementLabel(BaseModel):
@@ -40,6 +41,8 @@ EXTRACTION_RULES = (
     "other personal facts as fact. Skip commands, questions, hypotheticals, quotes "
     "and greetings. Use subject 'user' for first-person details. Use a stable "
     "attribute for the relationship, without its value, negation or timing. "
+    "Use 'beverage preference' for drink preferences across changes, 'residence' "
+    "for home location, and 'goal' for the person's stated goal. "
     "Use each statement number once. Return empty facts only if none qualify.\n"
     'Input {"1":"I prefer fountain pens.","2":"I am learning to juggle."}\n'
     'Output {"facts":[{"statement":1,"kind":"preference","subject":"user","attribute":"pen preference"},'
@@ -55,17 +58,13 @@ QUESTION = re.compile(
     r"|(?:which|(?:please )?(?:tell|remind) me)\b)",
     re.IGNORECASE,
 )
-CORRECTION = re.compile(
-    r"^(?:actually,?\s+)?(?:i now (?:prefer|use|live|study)\b"
-    r"|(?:i|we) (?:switched|changed)\b[^.!?]*\bto\b"
-    r"|(?:my|our) [^.!?]+? (?:is|are) now\b)",
-    re.IGNORECASE,
-)
 HYPOTHETICAL = re.compile(r"\b(?:if|maybe|might|perhaps|would)\b", re.IGNORECASE)
 LEARNING = re.compile(
     r"^i(?: am|['’]m) (?:currently )?(?:learning|studying)\s+",
     re.IGNORECASE,
 )
+RESIDENCE = re.compile(r"^i (?:now )?(?:live|moved) (?:in|to)\b", re.I)
+GOAL = re.compile(r"^(?:my goal is(?: now)?|i (?:now )?(?:aim|plan|want) to)\b", re.I)
 PREFERENCE = re.compile(r"^i (?:now )?(?:prefer|like|dislike)\s+", re.IGNORECASE)
 
 
@@ -75,6 +74,10 @@ def labeled_fact(label, content):
     if not HYPOTHETICAL.search(content):
         if LEARNING.match(content):
             kind, subject, attribute = "episode", "user", "learning topic"
+        elif RESIDENCE.match(content):
+            kind, subject, attribute = "fact", "user", "residence"
+        elif GOAL.match(content):
+            kind, subject, attribute = "fact", "user", "goal"
         elif PREFERENCE.match(content):
             kind, subject = "preference", "user"
     return Fact(
@@ -179,7 +182,7 @@ class Workflow:
             statements = {
                 i: text
                 for i, text in statements.items()
-                if normalized_content(text) not in known
+                if normalized_content(text) not in known or any(fact_timing(text, now()))
             }
         if not statements:
             return {
@@ -222,15 +225,11 @@ class Workflow:
     def reconcile(self, s):
         with self.db.connect() as db:
             for f in s["facts"]:
-                explicit_update = bool(
-                    CORRECTION.match(f.content) and not HYPOTHETICAL.search(f.content)
-                )
                 create(
                     db,
                     s["workspace"],
                     f,
                     s["source"],
-                    explicit_update,
                     semantic_matches=lambda f=f: self.index.search(
                         s["workspace"], f.content, limit=3
                     ),

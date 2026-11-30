@@ -231,3 +231,28 @@ Each mode made four generation calls and zero extraction calls. The eligible pai
 `HF_HUB_OFFLINE=1 python -m scripts.retrieval_check` passed with real MiniLM. Regression coverage checks negligible and unproven reductions, numerical and negation differences, exact prompt-budget accounting, preserved provenance and untrusted evidence boundaries, and authoritative API edits and deletion across workspace scopes. `git diff --check` passed.
 
 The full regression command `HF_HUB_OFFLINE=1 CONTEXTFORGE_LIVE_TEST=1 python -m pytest -q` passed all 47 tests in 48.06 s, including the existing Ollama restart-and-recall test. Restricted test attempts stalled at the API worker handoff. The passing run used host access.
+
+## 2026-11-30 · Milestone 2B · Temporal memory intelligence
+
+SQLite v4 adds nullable validity bounds and a review reason in place. Legacy recorded times and provenance remain intact, and legacy validity stays unknown. Current retrieval excludes future, expired and superseded facts. Dated recall uses overlapping evidence with a known start. Compound questions associate evidence with each period separately. Distinct periods can coexist, while overlapping values and ambiguous corrections are kept for review. A change anchored to an explicit date or to the user's stated “now” can close one predecessor. Manual revisions stay auditable. Transactional BM25 generations and versioned Qdrant reconciliation cover archived records, and deleting a memory removes that record's searchable vector and snapshots. Conversation messages and existing backups follow existing retention.
+
+Ran `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m benchmarks.temporal_dev --live --output /tmp/contextforge-temporal-final.json`. The comparison used six independent synthetic development questions, real MiniLM, local Ollama `llama3.2:3b` at temperature 0, and a fixed 512-token estimated evidence cap. Each mode made six generation calls. The latency statistics use seven warm trials per case and mode, alternating mode order. Stale retrieval counts queries with at least one specifically labeled wrong-period or rejected value among the first ten relevance-qualified candidates. Raw rows include packed evidence and model answers. [Raw development measurements](benchmarks/results/temporal-dev.json)
+
+| Measurement | Active-only baseline | Temporal |
+|---|---:|---:|
+| Strict answer correctness | 3/6 | 5/6 |
+| Labeled evidence hits at 10 | 4/6 | 6/6 |
+| Queries with a stale value at 10 | 2/6 | 0/6 |
+| Warm retrieval p50 / p95 | 8.55 / 25.61 ms | 8.06 / 12.32 ms |
+| Ollama generation input / output tokens | 1,175 / 56 | 1,432 / 60 |
+| Conservative input estimate | 5,560 | 6,422 |
+
+The temporal mode used 257 more provider input tokens (+21.9%) and four more output tokens across the six answers. Temporal processing itself adds zero provider calls. Both modes returned “I don't know” on the ambiguous-correction case despite receiving the valid Valencia memory. The independent live LangGraph probe extracted all three residence statements with provenance, superseded Lisbon at the dated transition to Turin, kept the undated Ghent move in review, and recalled Lisbon for September 2024. The probe made three extraction calls and four generation calls outside the paired token totals.
+
+The latency numbers describe a small warm synthetic corpus. Month-only recall requires a single evidence-supported year. Unsupported relative expressions and unresolved transitions may need explicit dates. Historical queries require explicit period evidence and the parser handles a limited set of English constructions. Held-out data, archived results and existing user storage were preserved.
+
+| Regression check | Observed result |
+|---|---|
+| `HF_HUB_OFFLINE=1 CONTEXTFORGE_LIVE_TEST=1 python -m pytest -q` | 63 passed in 40.47 s, including Ollama restart and recall. |
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m scripts.retrieval_check` | Real MiniLM development labels, semantic paraphrase and unrelated-query rejection passed. |
+| `git diff --check` and comparison against the starting checkpoint | Passed. Existing benchmark datasets, reports and frontend sources were unchanged. |

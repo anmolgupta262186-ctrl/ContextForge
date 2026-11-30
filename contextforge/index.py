@@ -48,15 +48,18 @@ class Index:
             while True:
                 with self.db.connect() as db:
                     jobs = db.execute(
-                        """SELECT j.*,m.content,m.status FROM index_jobs j LEFT JOIN memories m
+                        """SELECT j.*,m.content,m.status,m.valid_until FROM index_jobs j LEFT JOIN memories m
                         ON m.workspace=j.workspace AND m.id=j.memory ORDER BY j.rowid LIMIT ?""",
                         (batch,),
                     ).fetchall()
                     if not jobs:
                         return
-                    active = [j for j in jobs if j["status"] == "active"]
-                    if active:
-                        vectors = self.embed([j["content"] for j in active])
+                    searchable = [
+                        j for j in jobs if j["status"] == "active"
+                        or (j["status"] == "superseded" and j["valid_until"] is not None)
+                    ]
+                    if searchable:
+                        vectors = self.embed([j["content"] for j in searchable])
                         points = [
                             models.PointStruct(
                                 id=j["memory"],
@@ -64,13 +67,14 @@ class Index:
                                 payload={
                                     "workspace": j["workspace"],
                                     "version": j["version"],
-                                    "active": True,
+                                    "active": j["status"] == "active",
                                 },
                             )
-                            for j, v in zip(active, vectors, strict=True)
+                            for j, v in zip(searchable, vectors, strict=True)
                         ]
                         self.client.upsert(COLLECTION, points)
-                    removed = [j["memory"] for j in jobs if j["status"] != "active"]
+                    indexed = {j["memory"] for j in searchable}
+                    removed = [j["memory"] for j in jobs if j["memory"] not in indexed]
                     if removed:
                         self.client.delete(COLLECTION, removed)
                     db.executemany(
@@ -82,18 +86,30 @@ class Index:
         return self.search_many(workspace, [query], limit)[0]
 
     def search_many(self, workspace, queries, limit=30):
-        condition = models.FieldCondition(
+        active = models.FieldCondition(key="active", match=models.MatchValue(value=True))
+        return self._search(workspace, queries, [active] * len(queries), limit)
+
+    def search_periods(self, workspace, queries, eligible_ids, limit=30):
+        active = models.FieldCondition(key="active", match=models.MatchValue(value=True))
+        conditions = [
+            active if ids is None else models.HasIdCondition(has_id=sorted(ids))
+            for ids in eligible_ids
+        ]
+        return self._search(workspace, queries, conditions, limit)
+
+    def _search(self, workspace, queries, conditions, limit):
+        workspace_scope = models.FieldCondition(
             key="workspace", match=models.MatchValue(value=workspace)
         )
-        scope = models.Filter(must=[condition])
         with self.lock:
             results = self.client.query_batch_points(
                 COLLECTION,
                 requests=[
                     models.QueryRequest(
-                        query=vector, filter=scope, limit=limit, with_payload=True
+                        query=vector, filter=models.Filter(must=[workspace_scope, condition]),
+                        limit=limit, with_payload=True,
                     )
-                    for vector in self.embed(queries)
+                    for vector, condition in zip(self.embed(queries), conditions, strict=True)
                 ],
             )
         return [result.points for result in results]
