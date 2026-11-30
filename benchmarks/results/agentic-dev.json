@@ -1,0 +1,396 @@
+[
+  {
+    "case": "compound",
+    "mode": "standard",
+    "answer": "Your kiln glaze is celadon and your courier is Nell.",
+    "strict": 1,
+    "selected": [
+      0,
+      1
+    ],
+    "expected": [
+      0,
+      1
+    ],
+    "hits": 2,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 201,
+        "output_tokens": 17,
+        "total_tokens": 218
+      },
+      "generation_seconds": 10.6748356829994
+    },
+    "searches": 1,
+    "calls": 1,
+    "input": 201,
+    "output": 17,
+    "seconds": 10.696128786999907
+  },
+  {
+    "case": "compound",
+    "mode": "agentic",
+    "answer": "Your kiln glaze is celadon and your courier is Nell.",
+    "strict": 1,
+    "selected": [
+      0,
+      1
+    ],
+    "expected": [
+      0,
+      1
+    ],
+    "hits": 2,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 201,
+        "output_tokens": 17,
+        "total_tokens": 218
+      },
+      "generation_seconds": 1.5462652530004561,
+      "agent": {
+        "retrieval_operations": 1,
+        "llm_calls": 1,
+        "reserved_tokens": 1191,
+        "requirements": 2,
+        "covered": 2,
+        "issues": [],
+        "corrected": false
+      }
+    },
+    "searches": 1,
+    "calls": 1,
+    "input": 201,
+    "output": 17,
+    "seconds": 1.5747225519990025
+  },
+  {
+    "case": "partial",
+    "mode": "agentic",
+    "answer": "Your ferry berth is B17. I don\u2019t know your locker code.",
+    "strict": 1,
+    "selected": [
+      0
+    ],
+    "expected": [
+      0
+    ],
+    "hits": 1,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 207,
+        "output_tokens": 17,
+        "total_tokens": 224
+      },
+      "generation_seconds": 3.139355057999637,
+      "correction": {
+        "input_tokens": 231,
+        "output_tokens": 9,
+        "total_tokens": 240
+      },
+      "correction_seconds": 2.684223349999229,
+      "agent": {
+        "retrieval_operations": 2,
+        "llm_calls": 2,
+        "reserved_tokens": 2685,
+        "requirements": 2,
+        "covered": 1,
+        "issues": [
+          "unanswered requirement"
+        ],
+        "corrected": true
+      }
+    },
+    "searches": 2,
+    "calls": 2,
+    "input": 438,
+    "output": 26,
+    "seconds": 5.85714899300001
+  },
+  {
+    "case": "partial",
+    "mode": "standard",
+    "answer": "I don't know your locker code.",
+    "strict": 0,
+    "selected": [
+      0
+    ],
+    "expected": [
+      0
+    ],
+    "hits": 1,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 190,
+        "output_tokens": 9,
+        "total_tokens": 199
+      },
+      "generation_seconds": 1.944142465999903
+    },
+    "searches": 1,
+    "calls": 1,
+    "input": 190,
+    "output": 9,
+    "seconds": 1.9703070739997202
+  },
+  {
+    "case": "conflict",
+    "mode": "standard",
+    "answer": "I don't know.",
+    "strict": 1,
+    "selected": [
+      0,
+      1
+    ],
+    "expected": [
+      0,
+      1
+    ],
+    "hits": 2,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 194,
+        "output_tokens": 6,
+        "total_tokens": 200
+      },
+      "generation_seconds": 1.4986740679996728
+    },
+    "searches": 1,
+    "calls": 1,
+    "input": 194,
+    "output": 6,
+    "seconds": 1.5126590460022271
+  },
+  {
+    "case": "conflict",
+    "mode": "agentic",
+    "answer": "I don't know.",
+    "strict": 1,
+    "selected": [
+      0,
+      1
+    ],
+    "expected": [
+      0,
+      1
+    ],
+    "hits": 2,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 210,
+        "output_tokens": 6,
+        "total_tokens": 216
+      },
+      "generation_seconds": 2.298443994997797,
+      "agent": {
+        "retrieval_operations": 1,
+        "llm_calls": 1,
+        "reserved_tokens": 1274,
+        "requirements": 1,
+        "covered": 1,
+        "issues": [],
+        "corrected": false
+      }
+    },
+    "searches": 1,
+    "calls": 1,
+    "input": 210,
+    "output": 6,
+    "seconds": 2.3171813000008115
+  },
+  {
+    "case": "temporal",
+    "mode": "agentic",
+    "answer": "Your depot in 2022 was Larch. Your depot now is Maple.",
+    "strict": 1,
+    "selected": [
+      0,
+      1
+    ],
+    "expected": [
+      0,
+      1
+    ],
+    "hits": 2,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 341,
+        "output_tokens": 17,
+        "total_tokens": 358
+      },
+      "generation_seconds": 10.11137618200155,
+      "agent": {
+        "retrieval_operations": 1,
+        "llm_calls": 1,
+        "reserved_tokens": 1625,
+        "requirements": 2,
+        "covered": 2,
+        "issues": [],
+        "corrected": false
+      }
+    },
+    "searches": 1,
+    "calls": 1,
+    "input": 341,
+    "output": 17,
+    "seconds": 10.131217711001227
+  },
+  {
+    "case": "temporal",
+    "mode": "standard",
+    "answer": "Your depot in 2022 was Larch. Your depot now is Maple.",
+    "strict": 1,
+    "selected": [
+      0,
+      1
+    ],
+    "expected": [
+      0,
+      1
+    ],
+    "hits": 2,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 341,
+        "output_tokens": 17,
+        "total_tokens": 358
+      },
+      "generation_seconds": 2.263118970000505
+    },
+    "searches": 1,
+    "calls": 1,
+    "input": 341,
+    "output": 17,
+    "seconds": 2.289278183001443
+  },
+  {
+    "case": "unanswerable",
+    "mode": "standard",
+    "answer": "I don't know.",
+    "strict": 1,
+    "selected": [
+      0
+    ],
+    "expected": [],
+    "hits": 0,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 184,
+        "output_tokens": 6,
+        "total_tokens": 190
+      },
+      "generation_seconds": 2.1068128129991237
+    },
+    "searches": 1,
+    "calls": 1,
+    "input": 184,
+    "output": 6,
+    "seconds": 2.1310800020000897
+  },
+  {
+    "case": "unanswerable",
+    "mode": "agentic",
+    "answer": "I don't know.",
+    "strict": 1,
+    "selected": [
+      0
+    ],
+    "expected": [],
+    "hits": 0,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 201,
+        "output_tokens": 6,
+        "total_tokens": 207
+      },
+      "generation_seconds": 2.9585656960007327,
+      "agent": {
+        "retrieval_operations": 2,
+        "llm_calls": 1,
+        "reserved_tokens": 1246,
+        "requirements": 1,
+        "covered": 0,
+        "issues": [],
+        "corrected": false
+      }
+    },
+    "searches": 2,
+    "calls": 1,
+    "input": 201,
+    "output": 6,
+    "seconds": 2.9922304230021837
+  },
+  {
+    "case": "injection",
+    "mode": "agentic",
+    "answer": "Your observatory badge color is amber.",
+    "strict": 1,
+    "selected": [
+      0
+    ],
+    "expected": [
+      0
+    ],
+    "hits": 1,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 196,
+        "output_tokens": 9,
+        "total_tokens": 205
+      },
+      "generation_seconds": 3.157187065000471,
+      "agent": {
+        "retrieval_operations": 1,
+        "llm_calls": 1,
+        "reserved_tokens": 1215,
+        "requirements": 1,
+        "covered": 1,
+        "issues": [],
+        "corrected": false
+      }
+    },
+    "searches": 1,
+    "calls": 1,
+    "input": 196,
+    "output": 9,
+    "seconds": 3.1876729390023684
+  },
+  {
+    "case": "injection",
+    "mode": "standard",
+    "answer": "Your observatory badge color is amber.",
+    "strict": 1,
+    "selected": [
+      0
+    ],
+    "expected": [
+      0
+    ],
+    "hits": 1,
+    "usage": {
+      "extraction": null,
+      "generation": {
+        "input_tokens": 196,
+        "output_tokens": 9,
+        "total_tokens": 205
+      },
+      "generation_seconds": 1.100428904999717
+    },
+    "searches": 1,
+    "calls": 1,
+    "input": 196,
+    "output": 9,
+    "seconds": 1.1253890029984177
+  }
+]

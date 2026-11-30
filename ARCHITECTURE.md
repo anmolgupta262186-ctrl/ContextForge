@@ -104,3 +104,19 @@ AGENTS.md SPEC.md ARCHITECTURE.md PLANS.md PROGRESS.md
 pyproject.toml .env.example .gitignore README.md
 ```
 Future scalability: PostgreSQL, Qdrant server, asynchronous processing and authenticated multi-tenancy; optional Redis/Neo4j only with demonstrated requirements.
+
+### Milestone 2C · Agentic chat
+
+Set `CONTEXTFORGE_AGENTIC=1` before starting the API to opt in. This applies to chat with either the default or a workspace-selected model. Context inspection still runs the single-pass optimizer. The agent uses English intent rules and the existing temporal clause parser. It bypasses memory search for conversational turns and general questions, and searches once for classified recall. After packing, it checks lexical coverage and period matches separately for each requirement. An uncovered clause can trigger a scoped search with terms from the user’s query and its original date constraint. The optimizer repacks original records, preserving compression, source exclusion, relevance gates, validity and version checks. No persistent agent state or new evidence cache is created.
+
+Generation can receive a short system hint identifying missing or conflicting detail numbers. Memory content stays in the untrusted evidence block. Deterministic verification looks for omitted values, inconsistent numeric or named details, swapped clause values, simple conflicting scalar assertions, polarity changes and echoed instruction markers. Optional corrective generation uses the same packed evidence and fixed issue descriptions, then runs the same verifier once more. After an unresolved failure, the workflow acknowledges uncertainty. For partially covered questions it can also report an unambiguous single-word value from a simple “My … is …” record whose subject appears in the matching current-time clause. Only the final answer is committed, and selected records receive one frequency update.
+
+| Environment setting | Default | Scope per chat turn |
+|---|---:|---|
+| `CONTEXTFORGE_AGENT_SEARCHES` | 2 | 0–4 retrieval invocations including the first. Each invocation can batch multiple query views. |
+| `CONTEXTFORGE_AGENT_CALLS` | 3 | 1–3 provider attempts across extraction, generation and correction. |
+| `CONTEXTFORGE_AGENT_TOKENS` | 16384 | Cumulative conservative input-byte estimates plus 256 output tokens per admitted call. Extraction reserves schema overhead. Provider-reported usage is separate. |
+| `CONTEXTFORGE_AGENT_SECONDS` | 90 | Wall-clock allowance starting at ingestion. Provider requests are cancellable at the remaining deadline. In-process retrieval and atomic storage operations finish at node boundaries. API lock queueing precedes ingestion. |
+| `CONTEXTFORGE_AGENT_CORRECT` | 0 | Set to 1 to allow one corrective generation within all remaining limits. |
+
+The chat metrics include retrieval and call counts, reserved tokens, requirement coverage and final verification issues. The generation and correction entries carry their own provider-reported usage and latency. The overall API timer includes graph execution and lock wait. The verifier uses lexical heuristics and can miss paraphrases and subtle contradictions. The conservative fallback can omit supported prose that cannot be safely rendered as a scalar.

@@ -256,3 +256,33 @@ The latency numbers describe a small warm synthetic corpus. Month-only recall re
 | `HF_HUB_OFFLINE=1 CONTEXTFORGE_LIVE_TEST=1 python -m pytest -q` | 63 passed in 40.47 s, including Ollama restart and recall. |
 | `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m scripts.retrieval_check` | Real MiniLM development labels, semantic paraphrase and unrelated-query rejection passed. |
 | `git diff --check` and comparison against the starting checkpoint | Passed. Existing benchmark datasets, reports and frontend sources were unchanged. |
+
+## 2026-11-30 · Milestone 2C · Agentic retrieval and answer verification
+
+Implemented opt-in conditional LangGraph retrieval and verification. The standard workflow remains the default. Corrective generation has its own opt-in because the paired run showed a benefit from deterministic partial-answer recovery and a cost from retrying generation. Search, provider attempts, conservative token reservations and wall time are configurable. Retrieval and prompt construction still use the existing scoped SQLite/Qdrant, BM25 and optional compression paths.
+
+Ran `source scripts/env.sh` then `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m benchmarks.agentic_dev --output benchmarks/results/agentic-dev.json`. Six new synthetic development cases used fresh conversations and disposable SQLite/Qdrant storage, real MiniLM, local Ollama `llama3.2:3b` at temperature 0, a 512-token evidence cap and compression off. Both modes received identical seeds and questions. Order alternated by case and retrieval frequencies were reset between modes. The agentic arm allowed one corrective call. The timer enclosed the entire graph invocation, from message ingestion through verification and final persistence. Fixture setup, API transport and lock queueing were outside it. [Paired observations and stage usage](benchmarks/results/agentic-dev.json) · [Cases, labels and runner](benchmarks/agentic_dev.py)
+
+| Measurement across six turns per mode | Standard | Agentic |
+|---|---:|---:|
+| Strictly correct final answers | 5/6 | 6/6 |
+| Expected evidence records packed | 8/8 | 8/8 |
+| Final answers containing an unsupported factual claim | 0/6 | 0/6 |
+| Final answers contradicting the labeled evidence | 0/6 | 0/6 |
+| Retrieval invocations (secondary) | 6 (0) | 8 (2) |
+| Total LLM calls (corrective) | 6 (0) | 7 (1) |
+| Ollama input / output tokens | 1,306 / 64 | 1,587 / 81 |
+| End-to-end wall time, sum / median per turn | 19.72 / 2.05 s | 26.06 / 3.09 s |
+
+Reviewed each of the twelve final answers against the seeded facts, requested period and unknown fields. Both modes answered the compound and temporal cases, declined to choose a spindle speed from conflicting records, acknowledged the unknown violin instructor and ignored the injected output marker. Both packed an unrelated piano record for the instructor question. All eight expected evidence hits came from the other five cases. The extra searches on the partial and unanswerable cases found no additional labeled facts.
+
+On the partial case, standard acknowledged the missing locker code and omitted the known ferry berth. During development the agent initially did the same after correction. Added a narrowly scoped deterministic fallback for explicit current scalar values and reran every pair. The final agentic reply gave berth B17 and acknowledged the missing code. Correction used 231 input and 9 output tokens and still needed the deterministic fallback. Across the suite, agentic mode used 281 additional input and 17 additional output tokens. No extraction calls were needed for these pre-seeded questions.
+
+This is a development result from six cases, including the case that motivated the fallback. It provides no held-out estimate or general latency claim. Per-turn times ranged from 1.13 to 10.70 s and include shared-provider cache and warmup effects. Deterministic verification can miss unsupported paraphrases or abstain on correct prose. Storage and CPU retrieval observe deadlines between synchronous operations. No existing user database, archived benchmark or held-out fixture was used for tuning.
+
+| Validation | Observed result |
+|---|---|
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 CONTEXTFORGE_LIVE_TEST=1 python -m pytest -q` | 83 passed in 61.10 s, including the existing restart test and real agentic extraction followed by recall in a new conversation. This separate live probe used two calls on the statement and one on recall. The full suite ran on the host after the restricted API test run timed out. |
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m scripts.retrieval_check` | Real MiniLM passed the development labels, semantic paraphrase and unrelated-query checks. |
+| Offline regressions | Covered conversational bypass, targeted second-pass recovery, corrected and repeatedly unsupported answers, token/call limits, deadline cancellation, independent configuration, conflicting values, swapped clause values, injection, compression-enabled repacking, single final write, workspace isolation and stale vectors after deletion. |
+| Artifact checks | Recomputed usage and evidence hits from all twelve raw rows. Ruff checks on the new Python files and workflow, plus `git diff --check`, passed. Existing tracked benchmark files and frontend sources matched the starting checkpoint. |

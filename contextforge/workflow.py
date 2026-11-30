@@ -1,14 +1,25 @@
+import asyncio
 import json
 import re
 from time import monotonic
 from typing import TypedDict
 
+import httpx
 from langchain_ollama import ChatOllama
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import conversations
-from .budget import LIMIT, OUTPUT, pack
+from .agentic import (
+    SOCIAL,
+    conflicts,
+    partial_answer,
+    requirements,
+    supporting,
+    terms,
+    verify,
+)
+from .budget import LIMIT, OUTPUT, estimate, pack
 from .memory import (
     Fact,
     MemoryKind,
@@ -63,8 +74,10 @@ LEARNING = re.compile(
     r"^i(?: am|['’]m) (?:currently )?(?:learning|studying)\s+",
     re.IGNORECASE,
 )
-RESIDENCE = re.compile(r"^i (?:now )?(?:live|moved) (?:in|to)\b", re.I)
-GOAL = re.compile(r"^(?:my goal is(?: now)?|i (?:now )?(?:aim|plan|want) to)\b", re.I)
+RESIDENCE = re.compile(r"^i (?:now )?(?:live|moved) (?:in|to)\b", re.IGNORECASE)
+GOAL = re.compile(
+    r"^(?:my goal is(?: now)?|i (?:now )?(?:aim|plan|want) to)\b", re.IGNORECASE
+)
 PREFERENCE = re.compile(r"^i (?:now )?(?:prefer|like|dislike)\s+", re.IGNORECASE)
 
 
@@ -103,18 +116,28 @@ class State(TypedDict, total=False):
     answer: str
     message_id: str
     usage: dict
+    deadline: float
+    calls: int
+    reserved: int
+    searches: int
+    reqs: list
+    attempted: list
+    issues: list
+    corrected: bool
     retry_index: bool
 
 
 class Workflow:
-    def __init__(self, db, index, model, *, compression=False):
+    def __init__(self, db, index, model, *, compression=False, agent=None):
         self.db, self.index = db, index
         self.compression = compression
+        self.agent = agent
         self.llm = ChatOllama(
             model=model,
             temperature=0,
             num_ctx=LIMIT,
             num_predict=OUTPUT,
+            async_client_kwargs={"limits": httpx.Limits(max_keepalive_connections=0)},
             client_kwargs={"timeout": 90.0},
         )
         graph = StateGraph(State)
@@ -137,20 +160,44 @@ class Workflow:
         for left, right in (
             ("reconcile", "retrieve"),
             ("retrieve", "optimize"),
-            ("optimize", "generate"),
-            ("generate", "finalize"),
             ("finalize", END),
         ):
             graph.add_edge(left, right)
+        if agent is None:
+            graph.add_edge("optimize", "generate")
+            graph.add_edge("generate", "finalize")
+        else:
+            graph.add_node("refine", self.refine)
+            graph.add_node("verify", self.check)
+            graph.add_node("correct", self.correct)
+            graph.add_conditional_edges("optimize", self.after_pack)
+            graph.add_edge("refine", "optimize")
+            graph.add_edge("generate", "verify")
+            graph.add_conditional_edges("verify", self.after_check)
+            graph.add_edge("correct", "verify")
         self.graph = graph.compile()
 
     def ingest(self, s):
+        started = monotonic()
         with self.db.connect() as db:
-            conversation = s.get("conversation") or conversations.create(db, s["workspace"])
+            conversation = s.get("conversation") or conversations.create(
+                db, s["workspace"]
+            )
             source = conversations.append(
                 db, s["workspace"], conversation, "user", s["query"]
             )
-        return {"conversation": conversation, "source": source}
+        result = {"conversation": conversation, "source": source}
+        if self.agent:
+            result.update(
+                deadline=started + self.agent.seconds,
+                calls=0,
+                reserved=0,
+                searches=0,
+                attempted=[],
+                corrected=False,
+                reqs=requirements(s["query"]),
+            )
+        return result
 
     def extract(self, s):
         statements, seen = {}, set()
@@ -162,6 +209,7 @@ class Workflow:
                 not normalized
                 or len(text) > 1500
                 or text.rstrip("\"'”’)]").endswith("?")
+                or (self.agent and SOCIAL.fullmatch(text))
                 or GREETING.fullmatch(text)
                 or QUESTION.match(text)
                 or normalized in seen
@@ -182,7 +230,8 @@ class Workflow:
             statements = {
                 i: text
                 for i, text in statements.items()
-                if normalized_content(text) not in known or any(fact_timing(text, now()))
+                if normalized_content(text) not in known
+                or any(fact_timing(text, now()))
             }
         if not statements:
             return {
@@ -191,15 +240,34 @@ class Workflow:
                 "usage": {"extraction": None},
                 "retry_index": retry_index,
             }
+        prompt = [
+            ("system", EXTRACTION_RULES),
+            ("human", json.dumps(statements, ensure_ascii=False)),
+        ]
+        accounting = {}
+        if self.agent:
+            schema_size = len(json.dumps(Extraction.model_json_schema()).encode())
+            cost = estimate(prompt) + schema_size + OUTPUT
+            # Leave room for the primary answer even after an extraction failure.
+            if (
+                cost > LIMIT
+                or not self.permitted(
+                    s, cost + estimate([("human", s["query"])]) + OUTPUT + 1024
+                )
+                or self.agent.calls - s["calls"] < 2
+            ):
+                return {
+                    "facts": [],
+                    "retry_index": retry_index,
+                    "usage": {"extraction": None},
+                    "warnings": ["Memory extraction skipped by agent limits"],
+                }
+            accounting = {"calls": s["calls"] + 1, "reserved": s["reserved"] + cost}
         try:
-            result = self.llm.with_structured_output(
+            extractor = self.llm.with_structured_output(
                 Extraction, method="json_schema", include_raw=True
-            ).invoke(
-                [
-                    ("system", EXTRACTION_RULES),
-                    ("human", json.dumps(statements, ensure_ascii=False)),
-                ]
             )
+            result = self.invoke(extractor, prompt, s)
             facts = []
             used = set()
             for label in result["parsed"].facts:
@@ -209,14 +277,16 @@ class Workflow:
                 used.add(label.statement)
                 facts.append(labeled_fact(label, content))
             return {
+                **accounting,
                 "facts": facts,
                 "warnings": [],
                 "usage": {"extraction": result["raw"].usage_metadata},
                 "retry_index": retry_index,
             }
-        except Exception:
+        except Exception:  # noqa: BLE001 - extraction is an optional provider boundary
             return {
                 "facts": [],
+                **accounting,
                 "warnings": ["Memory extraction unavailable"],
                 "usage": {"extraction": None},
                 "retry_index": retry_index,
@@ -237,11 +307,19 @@ class Workflow:
         self.index.reconcile()
 
     def retrieve(self, s):
+        if self.agent and (
+            not s["reqs"]
+            or not self.agent.searches
+            or not s["cap"]
+            or monotonic() >= s["deadline"]
+        ):
+            return {"candidates": []}
         if GREETING.fullmatch(s["query"].strip()):
             return {"candidates": []}
-        candidates = retrieve(
-            self.db, self.index, s["workspace"], s["query"], s["source"]
-        )
+        return {"candidates": self.search(s, s["query"]), "searches": 1}
+
+    def search(self, s, query):
+        candidates = retrieve(self.db, self.index, s["workspace"], query, s["source"])
         current_text = {
             normalized_content(text)
             for text in [s["query"], *(fact.content for fact in s["facts"])]
@@ -249,7 +327,7 @@ class Workflow:
         for row in candidates:
             if normalized_content(row["content"]) in current_text:
                 row["reason"] = "duplicate"
-        return {"candidates": candidates}
+        return candidates
 
     def optimize(self, s):
         with self.db.connect() as db:
@@ -265,29 +343,208 @@ class Workflow:
             s["cap"],
             compression=self.compression,
         )
+        if self.agent and s["reqs"]:
+            groups = self.groups(dict(s, trace=trace))
+            notes = []
+            for number, group in enumerate(groups, 1):
+                if not group:
+                    notes.append(f"Detail {number} lacks matching memory evidence.")
+                elif conflicts(group):
+                    notes.append(f"Detail {number} has conflicting evidence.")
+            if notes:
+                guidance = (
+                    " "
+                    + " ".join(notes)
+                    + " Answer the supported details and acknowledge each gap."
+                )
+                revised = [("system", prompt[0][1] + guidance), *prompt[1:]]
+                if estimate(revised) + OUTPUT <= LIMIT:
+                    prompt = revised
+                    trace["input_tokens"] = estimate(prompt)
         return {"prompt": prompt, "trace": trace}
 
-    def generate(self, s):
-        started = monotonic()
-        response = self.llm.invoke(s["prompt"])
-        if not isinstance(response.content, str) or not response.content.strip():
-            raise RuntimeError("Empty provider response")
+    def permitted(self, s, cost):
+        return (
+            s["calls"] < self.agent.calls
+            and s["reserved"] + cost <= self.agent.tokens
+            and monotonic() < s["deadline"]
+        )
+
+    def invoke(self, runnable, prompt, s):
+        if not self.agent:
+            return runnable.invoke(prompt)
+
+        async def bounded():
+            async with asyncio.timeout(max(0, s["deadline"] - monotonic())):
+                return await runnable.ainvoke(prompt)
+
+        return asyncio.run(bounded())
+
+    def groups(self, s):
+        rows = [r for r in s["trace"]["candidates"] if r["reason"] == "selected"]
+        return [supporting(req, rows) for req in s["reqs"]]
+
+    def missing(self, s):
+        return [
+            i
+            for i, group in enumerate(self.groups(s))
+            if not group and i not in s["attempted"]
+        ]
+
+    def after_pack(self, s):
+        if (
+            s["searches"]
+            and s["searches"] < self.agent.searches
+            and monotonic() < s["deadline"]
+            and self.missing(s)
+        ):
+            return "refine"
+        return "generate"
+
+    def refine(self, s):
+        position = self.missing(s)[0]
+        req = s["reqs"][position]
+        # Use user words only. Preserve the period when refining a dated clause.
+        query = " ".join(sorted(terms(req.view))) or req.view
+        if req.period != "current":
+            query = f"{query} {req.clause}"
+        hits = self.search(s, query)
+        dated = any(r.period != "current" for r in s["reqs"])
+        for row in hits:
+            if dated and row["reason"] == "candidate":
+                matches = row.get("temporal_matches", [])
+                suffix = next(
+                    (
+                        label[label.index(" (matching year ") :]
+                        for label in matches
+                        if " (matching year " in label
+                    ),
+                    "",
+                )
+                row["temporal_matches"] = [req.clause + suffix]
+        targeted = supporting(
+            req, [row for row in hits if row["reason"] == "candidate"]
+        )
+        if not targeted:
+            return {
+                "searches": s["searches"] + 1,
+                "attempted": [*s["attempted"], position],
+            }
+        # Give each already covered requirement a slot before filling with other hits.
+        originals = {row["id"]: row for row in s["candidates"]}
+        ordered = (
+            [originals[group[0]["id"]] for group in self.groups(s) if group]
+            + targeted
+            + s["candidates"]
+        )
+        unique = {}
+        for row in ordered:
+            existing = unique.setdefault(row["id"], row.copy())
+            if "temporal_matches" in row:
+                existing["temporal_matches"] = list(
+                    dict.fromkeys(
+                        existing.get("temporal_matches", []) + row["temporal_matches"]
+                    )
+                )
         return {
+            "candidates": list(unique.values()),
+            "searches": s["searches"] + 1,
+            "attempted": [*s["attempted"], position],
+        }
+
+    def check(self, s):
+        issues = verify(s["answer"], s["reqs"], self.groups(s), s["query"])
+        return {"issues": issues}
+
+    def correction_prompt(self, s):
+        system, *rest = s["prompt"]
+        instruction = (
+            " Answer again. Check each requested detail against its matching evidence. "
+            "Acknowledge missing or conflicting details. Check for: "
+            + ", ".join(s["issues"])
+        )
+        return [(system[0], system[1] + instruction), *rest]
+
+    def after_check(self, s):
+        if s["issues"] and self.agent.correct and not s["corrected"]:
+            cost = estimate(self.correction_prompt(s)) + OUTPUT
+            if cost <= LIMIT and self.permitted(s, cost):
+                return "correct"
+        return "finalize"
+
+    def correct(self, s):
+        return dict(
+            self.generate(s, self.correction_prompt(s), "correction"), corrected=True
+        )
+
+    def generate(self, s, prompt=None, stage="generation"):
+        started = monotonic()
+        prompt = prompt or s["prompt"]
+        cost = estimate(prompt) + OUTPUT
+        accounting = {}
+        if self.agent:
+            if not self.permitted(s, cost):
+                return {
+                    "answer": "I couldn’t complete this reply within the configured limits.",
+                    "warnings": [*s["warnings"], "Agent limit reached"],
+                }
+            accounting = {"calls": s["calls"] + 1, "reserved": s["reserved"] + cost}
+        try:
+            response = self.invoke(self.llm, prompt, s)
+            if not isinstance(response.content, str) or not response.content.strip():
+                raise RuntimeError("Empty provider response")
+        except Exception:
+            if stage != "correction":
+                raise
+            return dict(
+                **accounting,
+                answer=s["answer"],
+                usage=dict(
+                    s["usage"],
+                    correction=None,
+                    correction_seconds=monotonic() - started,
+                ),
+                warnings=[*s["warnings"], "Corrective generation unavailable"],
+            )
+        return {
+            **accounting,
             "answer": response.content,
             "usage": dict(
                 s["usage"],
-                generation=response.usage_metadata,
-                generation_seconds=monotonic() - started,
+                **{
+                    stage: response.usage_metadata,
+                    stage + "_seconds": monotonic() - started,
+                },
             ),
         }
 
     def finalize(self, s):
+        answer = s["answer"]
+        result = {}
+        if self.agent:
+            if s["issues"] and "Agent limit reached" not in s["warnings"]:
+                answer = (
+                    partial_answer(s["reqs"], self.groups(s))
+                    or "I don’t know enough to answer that reliably."
+                )
+            result["usage"] = dict(
+                s["usage"],
+                agent={
+                    "retrieval_operations": s["searches"],
+                    "llm_calls": s["calls"],
+                    "reserved_tokens": s["reserved"],
+                    "requirements": len(s["reqs"]),
+                    "covered": sum(bool(g) for g in self.groups(s)),
+                    "issues": s["issues"],
+                    "corrected": s["corrected"],
+                },
+            )
         with self.db.connect() as db:
             message_id = conversations.append(
-                db, s["workspace"], s["conversation"], "assistant", s["answer"]
+                db, s["workspace"], s["conversation"], "assistant", answer
             )
             db.executemany(
                 "UPDATE memories SET frequency=frequency+1,last_retrieved=? WHERE workspace=? AND id=?",
                 [(now(), s["workspace"], key) for key in s["trace"]["selected"]],
             )
-        return {"message_id": message_id}
+        return dict(result, message_id=message_id, answer=answer)

@@ -44,3 +44,7 @@ Open on a centered chat welcome screen. Group persistent history in the sidebar 
 ## Milestone 1D · Expanded independent evaluation
 
 Freeze a versioned synthetic dataset with separate development and held-out files and a fixed live subset covering all eight categories. Measure the five existing strategies on every case in natural and equal-budget retrieval-only modes. Limit generation to one predeclared held-out case per category in natural mode. Use disposable workspaces, real MiniLM, unchanged strategy code, and the existing local Ollama adapter. Record strict answer outcomes, labeled contradictions, token counts by source, and latency with eligibility and sample sizes. Keep original evaluation artifacts and user storage intact.
+
+## Milestone 2C · Agentic retrieval and answer verification
+
+Extend the existing chat graph with bounded conditional retrieval and deterministic post-generation checks. Keep standard mode as the default and gate corrective inference independently. Validate with independent synthetic development pairs through real MiniLM and Ollama, plus offline regressions for recovery, budgets, temporal scope, deletion, injection and conversational routing. Use the complete paired workflow time and all provider attempts when deciding defaults. The measurements and limitations are recorded in PROGRESS.md.

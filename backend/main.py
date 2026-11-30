@@ -16,6 +16,7 @@ from backend.auth import LOCAL_HOSTS, Sessions, router as auth_router, scope
 from backend.foundation import application
 from backend.limits import BodyLimit
 from contextforge import conversations
+from contextforge.agentic import AgentLimits
 from contextforge.budget import pack
 from contextforge.index import Index
 from contextforge.memory import Fact, create, delete, edit, one, public_record
@@ -33,8 +34,9 @@ async def lifespan(app):
     app.state.db, app.state.index = database, index
     app.state.model = os.getenv("CONTEXTFORGE_MODEL", "llama3.2:3b")
     app.state.compression = os.getenv("CONTEXTFORGE_COMPRESSION", "0") == "1"
+    app.state.agent = AgentLimits.configured()
     app.state.workflow = Workflow(
-        database, index, app.state.model, compression=app.state.compression
+        database, index, app.state.model, compression=app.state.compression, agent=app.state.agent
     )
     app.state.jobs = Lock()
     with database.connect() as db:
@@ -304,6 +306,7 @@ def chat(body: Chat, w=Depends(scope)):
                     app.state.index,
                     model,
                     compression=app.state.compression,
+                    agent=app.state.agent,
                 )
             )
             state = workflow.graph.invoke(
