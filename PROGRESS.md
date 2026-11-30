@@ -413,3 +413,14 @@ Resumed from `f9b18e6`. Updated the README with the existing logo, Mermaid archi
 The tracked-file and history review covered all 310 blobs reachable at the starting checkpoint. Pattern checks and exact comparisons against the two local credentials found no matching secrets, private content in blobs, tracked database or model payloads, or tracked build or dependency directories. Git commit metadata contains the author's personal email and will become public if the existing history is pushed. Ignore rules cover the application data, keys, model cache, installed dependencies and build output, and keep `.env.example` trackable. The largest reachable blob was the 1,020,315-byte raw v1.0 matrix. The generated reports preserve benchmark evidence, so they were kept.
 
 Reviewed installed Python license metadata, the npm lock, model terms and the fixture license. No incompatibility was identified for publishing the project source with independently installed dependencies. File-level MPL terms still apply to relevant upstream packages. Neo4j Community and Llama 3.2 have separate terms for their respective distributions. Proposed Apache-2.0 for the project source, pending owner approval.
+
+## 2026-11-30 · v1.0.0 publication preflight
+
+Started from `34bbe38`. Added the official Apache License 2.0 text and documented its scope in the README and release notes. Preserved the CC0 fixture labels, upstream terms and reference attribution. The publication history uses the project owner's GitHub noreply address. All 20 original source trees, commit messages and timestamps were preserved. The [benchmark revision table](docs/benchmark-provenance.md) connects original recorded revisions to their equivalents in the rewritten history.
+
+| Validation | Observed result |
+| --- | --- |
+| Offline regression suite | 120 passed and nine opt-in live tests skipped in 2.64 s. |
+| Frontend type check and production build | Both passed. Vite 8.4.0 wrote the build to temporary storage. |
+| Archived summary check | Both archived final-v1 summaries were reproduced byte-for-byte from their checked-in raw results and grades. No live or retrieval benchmark was rerun. |
+| Publication audit | Scanned reachable history with Gitleaks and checked for the original email, exact local credentials, database signatures and ignored paths. Verified 32 local documentation links, anchors and image paths. Reviewed all four synthetic screenshots and checked their PNG metadata. |

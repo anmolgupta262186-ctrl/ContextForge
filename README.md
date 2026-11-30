@@ -94,7 +94,7 @@ The app was captured in a disposable workspace with fictional observatory data a
 
 ## v1.0 benchmark
 
-The frozen `final-v1` fixture, evaluated at source checkpoint `e8ac496`, compared **nine configurations across 27 synthetic cases** for **243 retrieval-only comparisons**. Each configuration then answered the same nine preselected cases, one per category, for **81 live benchmark turns**. The live run used Ollama with `llama3.2:3b` on an Intel Core i5-1334U CPU, with a fixed generation configuration and rotated strategy order.
+The frozen `final-v1` fixture, evaluated at original source checkpoint `e8ac496` ([published equivalent](docs/benchmark-provenance.md)), compared **nine configurations across 27 synthetic cases** for **243 retrieval-only comparisons**. Each configuration then answered the same nine preselected cases, one per category, for **81 live benchmark turns**. The live run used Ollama with `llama3.2:3b` on an Intel Core i5-1334U CPU, with a fixed generation configuration and rotated strategy order.
 
 | Configuration | Macro Recall@10 | Strictly correct | Provider input tokens |
 | --- | ---: | ---: | ---: |
@@ -148,4 +148,4 @@ The default tests run offline. The dashboard also exposes separate `heldout` and
 
 The project was inspired by Samarth's **LLM Context Optimization Engine**. ContextForge implements its own scoped storage, temporal eligibility, prompt traces and evaluation. [Reference project](https://github.com/samarth1412/LLM-Context-Optimization-Engine)
 
-Explicitly labeled original benchmark fixtures use CC0-1.0. A repository-wide source license is pending owner selection. Dependencies and models retain upstream terms. MiniLM uses Apache-2.0, the separately downloaded Llama 3.2 model uses Meta's Community License, and the optional Neo4j Community server uses GPLv3. Built with Llama. [CC0](https://creativecommons.org/publicdomain/zero/1.0/) · [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) · [Llama 3.2 terms](https://ollama.com/library/llama3.2:3b/blobs/fcc5a6bec9da) · [Neo4j terms](https://neo4j.com/licensing/)
+Explicitly labeled original benchmark fixtures use CC0-1.0. ContextForge source is licensed under [Apache License 2.0](LICENSE). Dependencies and models retain upstream terms. MiniLM uses Apache-2.0, the separately downloaded Llama 3.2 model uses Meta's Community License, and the optional Neo4j Community server uses GPLv3. Built with Llama. [CC0](https://creativecommons.org/publicdomain/zero/1.0/) · [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) · [Llama 3.2 terms](https://ollama.com/library/llama3.2:3b/blobs/fcc5a6bec9da) · [Neo4j terms](https://neo4j.com/licensing/)
