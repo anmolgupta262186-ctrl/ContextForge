@@ -384,3 +384,16 @@ In the natural-budget replay, ten of 243 rows changed both ranking and packing a
 An independent synthetic catalogue record with an indirect response cue passed the admission heuristic. The review measured admission only, and the existing heuristic remains shared across retrieval, history and graph paths. The README documents residual instruction-following risk, trust boundaries, retention and projection cleanup. This release uses native loopback startup. Docker was unavailable.
 
 Scanned 125 tracked files and 291 reachable Git blobs for common credential signatures and exact matches to the two local token values without printing them. Checked tracked names for environments, personal notebooks, backups, model artifacts and databases, and Git blob signatures for SQLite, GGUF and ZIP. The tracked evaluation data comes from synthetic fixtures. Added ignore coverage for local credentials, model weights, backups and logs. `Untitled.ipynb`, `os.c` and notebook checkpoints remain local and outside the checkpoint. The owner must select any repository-wide source license before publishing under that license. Dependency, dataset and model terms are documented in [README.md](README.md).
+
+## 2026-11-30 · v1.0 paired live validation
+
+Evaluated `e8ac496161a0cdb44e23633b4cc60a1a41aed435` with clean tracked product and benchmark files. The existing `bash benchmarks/final-run.sh /tmp/contextforge-e8ac496-live.json` launcher exited 0. It used the unchanged `final-v1` synthetic fixture and disposable SQLite, Qdrant Local and authenticated loopback Neo4j storage. The live phase used CPU-local Ollama 0.40.6 and the installed `llama3.2:3b` model. The existing daemon reported cloud features enabled. All archived fixtures and results were preserved. The 10,000-record test was outside this run.
+
+| Validation | Observed result |
+| --- | --- |
+| Natural-budget retrieval | 243 comparisons across nine arms and 27 cases, with zero LLM calls. Default macro recall@10 and packed recall were both 94% across 25 labeled cases. GraphRAG reached 100% for both. One offline full-history prompt exceeded the context guard. |
+| Paired live comparison | 81 completed turns across nine arms and nine shared cases. All 84 scored calls reported provider input and output usage, including three corrections in the combined arm. One warmup was measured separately. |
+| Default vs. screened full history | 8/9 vs. 7/9 strict correctness, 3,014/90 vs. 7,215/126 input/output tokens, and nine calls each. Default used 58.2% fewer input tokens overall and 75.3% fewer on the single long-history case. Turn p50/p95 was 5.18/10.20 s vs. 17.89/46.24 s. |
+| Artifact verification | The existing summary tool aggregated against exact-answer grades. Independently checked the source revision, fixture hash, all 324 rows in their prescribed rotation, all scored usage records, exact-answer coverage, and recomputed per-arm correctness, token totals, nearest-rank latency and recall. |
+
+These measurements describe pre-seeded recall on one local model. The nine serial live pairs, shared caches and single-reviewer rubric limit accuracy and latency generalization. The observed overall token reduction fell short of the 60% target. [Versioned report with README and resume wording](benchmarks/results/v1.0.0-e8ac496/README.md)
