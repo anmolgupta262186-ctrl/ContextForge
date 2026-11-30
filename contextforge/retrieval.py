@@ -5,6 +5,7 @@ from heapq import nsmallest
 
 from rank_bm25 import BM25Okapi
 
+from .evidence import admissible_memory
 from .graph_retrieval import graph_evidence
 from .memory import public_record
 from .temporal import (
@@ -231,7 +232,7 @@ def collect_scores(
                 relevant = lexical_view.keys() | {key for key, score in dense_view.items() if score >= 0.35}
                 if period.mode == "month":
                     years = {
-                        year for key in relevant
+                        year for key in relevant if admissible_memory(rows[key])
                         for year in month_matches(rows[key], period.month, clock)
                     }
                     if len(years) != 1:

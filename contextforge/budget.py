@@ -2,6 +2,7 @@ import json
 from time import perf_counter
 
 from .compression import compress, evidence_size
+from .evidence import admissible_memory, allowed_history
 from .memory import normalized_content
 from .retrieval import explicitly_current, temporal_views
 
@@ -66,6 +67,12 @@ def prior_evidence(selected):
 
 
 def messages(query, history, selected, temporal_question=False):
+    return _messages(query, allowed_history(history), [
+        row for row in selected if admissible_memory(row)
+    ], temporal_question)
+
+
+def _messages(query, history, selected, temporal_question):
     system = SYSTEM + TEMPORAL_SYSTEM if temporal_question else SYSTEM
     if not history and not selected:
         return [("system", system), ("human", query)]
@@ -87,10 +94,10 @@ def pack(query, history, candidates, cap, fixed_budget=False, *, compression=Fal
     temporal_question = temporal and any(
         period.mode != "current" for _, period, _ in temporal_views(query)
     )
-    history = [] if temporal_question or (temporal and explicitly_current(query)) else list(history)
+    history = [] if temporal_question or (temporal and explicitly_current(query)) else allowed_history(history)
 
     def render(evidence):
-        return messages(query, history, evidence, temporal_question)
+        return _messages(query, history, evidence, temporal_question)
 
     while history and estimate(render([])) + OUTPUT > LIMIT:
         history.pop(0)
@@ -103,6 +110,8 @@ def pack(query, history, candidates, cap, fixed_budget=False, *, compression=Fal
     compressed_records = saved_tokens = 0
     for candidate in candidates:
         reason = candidate["reason"]
+        if reason == "candidate" and not admissible_memory(candidate):
+            reason = "untrusted instruction"
         if reason == "candidate":
             normalized = normalized_content(candidate["content"])
             if "temporal_matches" in candidate:

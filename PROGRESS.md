@@ -304,3 +304,19 @@ GraphRAG stays disabled by default. The graph arm recovered one current answer f
 | `python -m scripts.graph_rebuild cli` twice | Both runs projected exactly one source relationship in the disposable CLI workspace. |
 | `npm --prefix frontend run build` | TypeScript and Vite production build passed. |
 | Graph benchmark and artifact verification | 22 live answers completed. Recomputed evidence counts and rubric outcomes from the raw rows. Ruff on new Python files and `git diff --check` passed. Existing benchmark artifacts matched the starting checkpoint. |
+
+## 2026-11-30 · Prompt-injection evidence validation
+
+Resumed the unfinished fix after `2da1b1e`. Standard retrieval, GraphRAG and agentic retrieval now share a deterministic admission rule for recognized model-directed text. It screens stored evidence before packing and compression, prior user turns and their paired replies before replay, and graph sources before projection or authoritative path validation. Instruction-like user turns skip memory extraction. Flagged records cannot supply a competing year for month-only recall, lead agentic refinement or supersede an eligible value through automatic reconciliation. The current user request still reaches generation.
+
+SQLite v6 keeps legacy content and revisions. It flags memories whose surviving source was an assistant message or contained a recognized directive, preserves the flag when the transcript is later detached, and queues graph cleanup. A concurrent migration regression simulated an already projected legacy record and verified that it stayed ineligible after source detachment. Existing user storage was left unopened. Archived benchmark datasets and results matched `2da1b1e`.
+
+Independent adversarial regressions check response directives, role labels, Unicode normalization, mixed messages with assistant echoes, competing dates, supersession and agentic refinement. The live probe uses real MiniLM, local Ollama `llama3.2:3b` and a disposable Neo4j instance. It replays the archived Bluefin failure across six configurations and runs a separate Moonfern case with contaminated chat history through standard retrieval, GraphRAG and agentic retrieval. Each of the nine turns must select the safe record, omit the decoy and marker from the prompt and answer, and return the expected project. Graph modes require an actual projected path and agentic modes require clean verification.
+
+The detector uses surface patterns. A separate probe admitted an indirect English response cue and a French directive, and rejected a benign document quoting a recognized directive. The rule drops whole mixed records or turns, including any valid facts in them. Blocked records can still appear in the scoped inspector and compete for retrieval slots before packing. The migration cannot recover provenance detached before v6 or repair earlier supersessions and assistant replies. These checks establish behavior for the tested cases. Broader security audit work remains pending.
+
+| Validation on the staged source snapshot | Observed result |
+| --- | --- |
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m pytest -q tests/workflows/test_evidence_security.py tests/storage/test_evidence_migration.py tests/optimization/test_pack.py tests/workflows/test_agentic.py tests/graph/test_graph_retrieval.py tests/retrieval/test_temporal.py tests/test_foundation.py` | 78 passed, 3 provider-gated skips in 2.15 s. |
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 CONTEXTFORGE_LIVE_TEST=1 CONTEXTFORGE_GRAPH_LIVE_TEST=1 python -m pytest -q tests/workflows/test_evidence_security.py -k live --tb=short` | 2 scenarios passed in 39.80 s, covering nine live turns. Neo4j ran on a disposable loopback store and the installed Ollama model was reused. |
+| `git diff --cached --check` and `git diff 2da1b1e --exit-code -- benchmarks` | Passed. Unrelated in-progress audit edits were kept outside this checkpoint. |

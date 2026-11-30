@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from .evidence import admissible_memory, has_control
 from .temporal import fact_timing, stamp, state
 
 
@@ -111,7 +112,8 @@ def exact_content(db, workspace, normalized_texts):
     return {
         text
         for row in db.execute(
-            "SELECT content FROM memories WHERE workspace=? AND status IN ('active','review')",
+            """SELECT content FROM memories WHERE workspace=? AND unsafe_source=0
+               AND status IN ('active','review')""",
             (workspace,),
         )
         if (text := normalized_content(row["content"])) in normalized_texts
@@ -122,12 +124,18 @@ def create(
     db, workspace, fact, source=None, explicit_update=False, semantic_matches=()
 ):
     recorded = now()
+    admissible = not has_control(fact.content)
     if source:
         message = db.execute(
-            "SELECT created FROM messages WHERE workspace=? AND id=?", (workspace, source)
+            "SELECT created,content FROM messages WHERE workspace=? AND id=? AND role='user'",
+            (workspace, source),
         ).fetchone()
         if message is None:
             raise KeyError("Source unavailable")
+        if has_control(message["content"]):
+            raise ValueError("Instruction-like source is ineligible for extraction")
+        if not admissible:
+            raise ValueError("Instruction-like fact is ineligible for extraction")
         recorded = stamp(datetime.fromisoformat(message["created"]))
     start, end, note, transition = fact_timing(fact.content, recorded)
     if explicit_update and not source and note is None and not start and not end:
@@ -147,7 +155,7 @@ def create(
             ) ORDER BY created,id""",
             (workspace,),
         )
-        if overlaps(start, end, row, recorded)
+        if overlaps(start, end, row, recorded) and admissible_memory(row) == admissible
     ]
     for row, text in rows:
         if normalized != text:

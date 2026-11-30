@@ -4,6 +4,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from .evidence import admissible_memory
 from .temporal import REFERENCE
 
 ENTITY_NAME = r"[A-Z][A-Za-z0-9'’-]*(?:[ -][A-Z0-9][A-Za-z0-9'’-]*){0,4}"
@@ -39,6 +40,8 @@ class Assertion:
 
 
 def assertion(row):
+    if not admissible_memory(row):
+        return None
     if row["status"] != "active" and not (
         row["status"] == "superseded" and row["valid_until"]
     ):

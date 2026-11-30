@@ -20,6 +20,7 @@ from .agentic import (
     verify,
 )
 from .budget import LIMIT, OUTPUT, estimate, pack
+from .evidence import admissible_memory, has_control
 from .memory import (
     Fact,
     MemoryKind,
@@ -204,11 +205,24 @@ class Workflow:
     def extract(self, s):
         statements, seen = {}, set()
         retry_index = False
+        if self.knowledge_graph is not None:
+            with self.db.connect() as db:
+                retry_index = db.execute(
+                    "SELECT 1 FROM graph_jobs WHERE workspace=? LIMIT 1", (s["workspace"],)
+                ).fetchone() is not None
+        if has_control(s["query"]):
+            return {
+                "facts": [],
+                "warnings": ["Memory extraction skipped for instruction-like text"],
+                "usage": {"extraction": None},
+                "retry_index": retry_index,
+            }
         for i, part in enumerate(re.split(r"(?<=[.!?])\s+|\n+", s["query"]), 1):
             text = part.strip()
             normalized = normalized_content(text)
             if (
                 not normalized
+                or has_control(text)
                 or len(text) > 1500
                 or text.rstrip("\"'”’)]").endswith("?")
                 or (self.agent and SOCIAL.fullmatch(text))
@@ -222,7 +236,7 @@ class Workflow:
         if statements:
             with self.db.connect() as db:
                 known = exact_content(db, s["workspace"], seen)
-                retry_index = bool(
+                retry_index = retry_index or bool(
                     known
                     and db.execute(
                         "SELECT 1 FROM index_jobs WHERE workspace=? LIMIT 1",
@@ -439,7 +453,7 @@ class Workflow:
                 )
                 row["temporal_matches"] = [req.clause + suffix]
         targeted = supporting(
-            req, [row for row in hits if row["reason"] == "candidate"]
+            req, [row for row in hits if row["reason"] == "candidate" and admissible_memory(row)]
         )
         if not targeted:
             return {
