@@ -8,6 +8,10 @@ import { Logo, number, Stat } from "./ui";
 // Responses are untrusted. Render text-only Markdown without raw HTML or remote media.
 const markdown = new MarkdownIt({ html: false });
 markdown.validateLink = url => /^(https?:\/\/|mailto:)/i.test(url);
+markdown.renderer.rules.link_open = (tokens, index, options, _environment, renderer) => {
+  tokens[index].attrSet("rel", "noreferrer");
+  return renderer.renderToken(tokens, index, options);
+};
 markdown.renderer.rules.image = (tokens, index, options, environment, renderer) => {
   const description = renderer.renderInlineAsText(tokens[index].children ?? [], options, environment);
   return markdown.utils.escapeHtml(description);

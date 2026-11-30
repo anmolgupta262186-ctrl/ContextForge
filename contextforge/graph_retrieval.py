@@ -47,7 +47,6 @@ def graph_evidence(db, graph, workspace, plans, source, clock, metrics):
         paths = graph.paths(workspace, request, period, clock, source)
         if paths is None:
             unavailable = True
-            evidence, rows, matched = {}, {}, {}
             break
         ids = sorted({edge.memory for path in paths for edge in path} - rows.keys())
         if ids:

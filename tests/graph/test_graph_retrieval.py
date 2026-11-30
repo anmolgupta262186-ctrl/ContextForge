@@ -5,10 +5,12 @@ import pytest
 
 from contextforge.agentic import requirements, supporting
 from contextforge.budget import pack
+from contextforge.graph_retrieval import graph_evidence
 from contextforge.graph_rules import assertion, route
 from contextforge.knowledge_graph import Edge
 from contextforge.memory import Fact, create, delete, edit
 from contextforge.retrieval import retrieve
+from contextforge.temporal import Period, stamp
 
 QUERY = "Where is the team that builds Project Vireo based?"
 BUILD = "Team Kestrel builds Project Vireo."
@@ -204,3 +206,20 @@ def test_unavailable_graph_preserves_standard_trace_and_skips_other_questions(st
         graph_trace=metrics,
     )
     assert metrics["status"] == "skipped"
+
+
+def test_later_graph_timeout_keeps_validated_evidence(store):
+    database, _ = store
+    with database.connect() as db:
+        build = remember(db, "alice", BUILD)
+        place = remember(db, "alice", PLACE)
+        responses = iter([[chain(build, place)], None])
+        graph = SimpleNamespace(paths=lambda *_: next(responses))
+        metrics = {}
+        plans = [(QUERY, Period(), QUERY), (QUERY, Period("dated"), "historical clause")]
+        rows, evidence, matches = graph_evidence(
+            db, graph, "alice", plans, None, stamp(datetime.now(UTC)), metrics
+        )
+    assert set(rows) == set(evidence) == {build["id"], place["id"]}
+    assert all(clauses == [QUERY] for clauses in matches.values())
+    assert metrics["status"] == "unavailable" and metrics["evidence_count"] == 2

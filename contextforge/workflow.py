@@ -1,6 +1,7 @@
 import asyncio
 import json
 import re
+from datetime import UTC, datetime
 from time import monotonic
 from typing import TypedDict
 
@@ -30,7 +31,7 @@ from .memory import (
     now,
 )
 from .retrieval import retrieve
-from .temporal import fact_timing
+from .temporal import eligible, fact_timing, query_period, stamp
 
 
 class StatementLabel(BaseModel):
@@ -127,6 +128,16 @@ class State(TypedDict, total=False):
     issues: list
     corrected: bool
     retry_index: bool
+    retrieval_clock: datetime
+
+
+def strip_ollama_authorization(request):
+    # The Ollama client otherwise inherits OLLAMA_API_KEY even on loopback.
+    request.headers.pop("Authorization", None)
+
+
+async def strip_async_ollama_authorization(request):
+    strip_ollama_authorization(request)
 
 
 class Workflow:
@@ -137,11 +148,16 @@ class Workflow:
         self.knowledge_graph = knowledge_graph
         self.llm = ChatOllama(
             model=model,
+            base_url="http://127.0.0.1:11434",
             temperature=0,
             num_ctx=LIMIT,
             num_predict=OUTPUT,
-            async_client_kwargs={"limits": httpx.Limits(max_keepalive_connections=0)},
-            client_kwargs={"timeout": 90.0},
+            client_kwargs={"timeout": 90.0, "trust_env": False, "follow_redirects": False},
+            sync_client_kwargs={"event_hooks": {"request": [strip_ollama_authorization]}},
+            async_client_kwargs={
+                "limits": httpx.Limits(max_keepalive_connections=0),
+                "event_hooks": {"request": [strip_async_ollama_authorization]},
+            },
         )
         graph = StateGraph(State)
         for node in (
@@ -189,7 +205,11 @@ class Workflow:
             source = conversations.append(
                 db, s["workspace"], conversation, "user", s["query"]
             )
-        result = {"conversation": conversation, "source": source}
+        result = {
+            "conversation": conversation,
+            "source": source,
+            "retrieval_clock": datetime.now(UTC),
+        }
         if self.agent:
             result.update(
                 deadline=started + self.agent.seconds,
@@ -205,9 +225,12 @@ class Workflow:
     def extract(self, s):
         statements, seen = {}, set()
         retry_index = False
-        if self.knowledge_graph is not None:
-            with self.db.connect() as db:
-                retry_index = db.execute(
+        with self.db.connect() as db:
+            retry_index = db.execute(
+                "SELECT 1 FROM index_jobs WHERE workspace=? LIMIT 1", (s["workspace"],)
+            ).fetchone() is not None
+            if self.knowledge_graph is not None:
+                retry_index = retry_index or db.execute(
                     "SELECT 1 FROM graph_jobs WHERE workspace=? LIMIT 1", (s["workspace"],)
                 ).fetchone() is not None
         if has_control(s["query"]):
@@ -236,13 +259,6 @@ class Workflow:
         if statements:
             with self.db.connect() as db:
                 known = exact_content(db, s["workspace"], seen)
-                retry_index = retry_index or bool(
-                    known
-                    and db.execute(
-                        "SELECT 1 FROM index_jobs WHERE workspace=? LIMIT 1",
-                        (s["workspace"],),
-                    ).fetchone()
-                )
             statements = {
                 i: text
                 for i, text in statements.items()
@@ -260,14 +276,20 @@ class Workflow:
             ("system", EXTRACTION_RULES),
             ("human", json.dumps(statements, ensure_ascii=False)),
         ]
+        schema_size = len(json.dumps(Extraction.model_json_schema()).encode())
+        cost = estimate(prompt) + schema_size + OUTPUT
+        if cost > LIMIT:
+            return {
+                "facts": [],
+                "retry_index": retry_index,
+                "usage": {"extraction": None},
+                "warnings": ["Memory extraction skipped because its prompt exceeds model capacity"],
+            }
         accounting = {}
         if self.agent:
-            schema_size = len(json.dumps(Extraction.model_json_schema()).encode())
-            cost = estimate(prompt) + schema_size + OUTPUT
             # Leave room for the primary answer even after an extraction failure.
             if (
-                cost > LIMIT
-                or not self.permitted(
+                not self.permitted(
                     s, cost + estimate([("human", s["query"])]) + OUTPUT + 1024
                 )
                 or self.agent.calls - s["calls"] < 2
@@ -320,9 +342,12 @@ class Workflow:
                         s["workspace"], f.content, limit=3
                     ),
                 )
-        self.index.reconcile()
+        warnings = list(s["warnings"])
+        if not self.index.sync_workspace(s["workspace"]):
+            warnings.append("Vector index synchronization pending")
         if self.knowledge_graph is not None and not self.knowledge_graph.reconcile(s["workspace"]):
-            return {"warnings": [*s["warnings"], "Knowledge graph synchronization pending"]}
+            warnings.append("Knowledge graph synchronization pending")
+        return {"warnings": warnings}
 
     def retrieve(self, s):
         if self.agent and (
@@ -343,6 +368,7 @@ class Workflow:
     def search(self, s, query, *, graph_trace=None):
         candidates = retrieve(
             self.db, self.index, s["workspace"], query, s["source"],
+            clock=s["retrieval_clock"],
             graph=self.knowledge_graph if graph_trace is not None else None,
             graph_trace=graph_trace,
         )
@@ -440,8 +466,15 @@ class Workflow:
             query = f"{query} {req.clause}"
         hits = self.search(s, query)
         dated = any(r.period != "current" for r in s["reqs"])
-        for row in hits:
-            if dated and row["reason"] == "candidate":
+        if dated:
+            period = query_period(req.clause)
+            clock = stamp(s["retrieval_clock"])
+            for row in hits:
+                if row["reason"] != "candidate":
+                    continue
+                if not eligible(row, period, clock):
+                    row["reason"] = "outside requested period"
+                    continue
                 matches = row.get("temporal_matches", [])
                 suffix = next(
                     (

@@ -7,7 +7,7 @@ from contextforge import conversations
 from contextforge.budget import pack
 from contextforge.memory import Fact, create, delete, edit, one, public_record
 from contextforge.retrieval import retrieve
-from contextforge.temporal import fact_timing, stamp
+from contextforge.temporal import fact_timing, query_period, stamp
 
 JAN = "2025-01-01T00:00:00Z"
 FEB = "2025-02-01T00:00:00Z"
@@ -99,6 +99,7 @@ def test_month_without_year_needs_unique_relevant_evidence(store):
     assert not selected(database, index, "What beverage did I prefer in January?")
     assert not selected(database, index, "What beverage did I prefer on 01/02/2025?")
     assert [r["id"] for r in selected(database, index, "What beverage did I prefer in January 2024?")] == [first["id"]]
+    assert query_period("What beverage did I prefer in January last year?").mode == "unresolved"
 
 
 @pytest.mark.parametrize("text", [

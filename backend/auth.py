@@ -52,7 +52,7 @@ class Sessions:
 
     def check_origin(self, request):
         expected = self.origin or f"http://{request.url.netloc}"
-        if request.headers.get("origin") != expected or request.headers.get(CSRF_HEADER) != "1":
+        if request.headers.getlist("origin") != [expected] or request.headers.getlist(CSRF_HEADER) != ["1"]:
             raise HTTPException(403, "Request must come from the configured dashboard origin")
 
     def workspace(self, token):
@@ -84,13 +84,12 @@ def unauthorized():
     return HTTPException(401, "Sign in with your local workspace token")
 
 
-def scope(request: Request, response: Response):
-    response.headers["Cache-Control"] = "no-store"
+def scope(request: Request):
     sessions = request.app.state.sessions
-    authorization = request.headers.get("authorization")
-    if authorization is not None:
-        if authorization.startswith("Bearer "):
-            return sessions.workspace(authorization[7:])
+    authorization = request.headers.getlist("authorization")
+    if authorization:
+        if len(authorization) == 1 and authorization[0].startswith("Bearer "):
+            return sessions.workspace(authorization[0][7:])
         raise unauthorized()
     workspace = sessions.lookup(request)
     if request.method not in SAFE_METHODS:
@@ -117,7 +116,6 @@ def login(body: Login, request: Request, response: Response):
             "INSERT INTO auth_sessions VALUES(?,?,?)",
             (digest(secret), workspace, now + sessions.ttl),
         )
-    response.headers["Cache-Control"] = "no-store"
     response.set_cookie(
         sessions.cookie, secret, max_age=sessions.ttl, path=sessions.cookie_path,
         secure=sessions.secure, httponly=True, samesite="strict",
@@ -136,7 +134,6 @@ def logout(request: Request, response: Response):
     sessions.check_origin(request)
     with sessions.db.connect() as db:
         sessions.revoke(db, request)
-    response.headers["Cache-Control"] = "no-store"
     response.delete_cookie(
         sessions.cookie, path=sessions.cookie_path,
         secure=sessions.secure, httponly=True, samesite="strict",

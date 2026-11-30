@@ -50,7 +50,10 @@ class Period:
 def stamp(value):
     if value.tzinfo is None:
         value = value.replace(tzinfo=UTC)
-    return value.astimezone(UTC).isoformat(timespec="microseconds")
+    try:
+        return value.astimezone(UTC).isoformat(timespec="microseconds")
+    except OverflowError:
+        raise ValueError("Date is outside the supported UTC range") from None
 
 
 def date_span(value):
@@ -68,6 +71,8 @@ def date_span(value):
 
 def month_span(year, month):
     start = datetime(year, month, 1, tzinfo=UTC)
+    if (year, month) == (9999, 12):
+        return stamp(start), stamp(datetime.max.replace(tzinfo=UTC))
     return stamp(start), stamp(start + timedelta(days=calendar.monthrange(year, month)[1]))
 
 
@@ -135,10 +140,12 @@ def query_period(text):
     period = explicit_period(text, query=True)
     if period:
         return period
+    if VAGUE.search(text):
+        return Period("unresolved")
     month = MONTH_ONLY.search(text)
     if month and month[0].split()[0].lower() in ("in", "during", "on"):
         return Period("month", month=MONTHS[month[1].lower()])
-    if month or VAGUE.search(text):
+    if month:
         return Period("unresolved")
     if PAST.search(text):
         return Period("past")
@@ -164,6 +171,8 @@ def month_matches(row, month, now):
 
 
 def eligible(row, period, now):
+    if row["status"] not in {"active", "superseded"}:
+        return False
     start, end = row["valid_from"], row["valid_until"]
     if period.mode == "current":
         return row["status"] == "active" and (not start or start <= now) and (not end or now < end)

@@ -95,7 +95,7 @@ class Edge:
 
 
 class KnowledgeGraph:
-    def __init__(self, database, uri, password, *, timeout=0.75):
+    def __init__(self, database, uri, password, *, timeout=3):
         from neo4j import GraphDatabase
         from neo4j.exceptions import DriverError, Neo4jError
 
@@ -117,14 +117,15 @@ class KnowledgeGraph:
         self.driver = GraphDatabase.driver(
             uri,
             auth=("neo4j", password),
-            connection_timeout=timeout,
-            connection_acquisition_timeout=timeout,
+            connection_timeout=min(timeout, 0.75),
+            connection_acquisition_timeout=min(timeout, 0.75),
             max_connection_pool_size=2,
             max_transaction_retry_time=0,
             notifications_min_severity="OFF",
         )
         self.ready = False
         with self.database.connect() as db:
+            db.execute("UPDATE graph_store SET used=1 WHERE used=0")
             self.namespace = db.execute("SELECT namespace FROM graph_store").fetchone()[
                 0
             ]
@@ -205,7 +206,6 @@ class KnowledgeGraph:
                 if not rows:
                     return True
                 self.ensure_schema()
-                db.execute("UPDATE graph_store SET used=1")
                 with (
                     self.driver.session(database="neo4j") as session,
                     session.begin_transaction(timeout=self.timeout) as tx,
@@ -230,7 +230,6 @@ class KnowledgeGraph:
             ).fetchone():
                 raise KeyError("Unknown workspace")
             self.ensure_schema()
-            db.execute("UPDATE graph_store SET used=1")
             with (
                 self.driver.session(database="neo4j") as session,
                 session.begin_transaction(timeout=60) as tx,

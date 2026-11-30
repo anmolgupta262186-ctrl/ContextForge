@@ -1,6 +1,6 @@
 import json
 import os
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from threading import Lock
 from time import monotonic
 from typing import Literal
@@ -9,13 +9,14 @@ import httpx
 from fastapi import Depends, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from langsmith import tracing_context
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend.auth import LOCAL_HOSTS, Sessions, scope
 from backend.auth import router as auth_router
 from backend.foundation import application
-from backend.limits import BodyLimit
+from backend.limits import BodyLimit, PrivateResponses
 from contextforge import conversations
 from contextforge.agentic import AgentLimits
 from contextforge.budget import pack
@@ -53,9 +54,9 @@ async def lifespan(app):
                 (workspace,),
             )
     try:
-        index.reconcile()
-        if graph is not None:
-            for workspace in app.state.sessions.workspaces:
+        for workspace in app.state.sessions.workspaces:
+            index.sync_workspace(workspace)
+            if graph is not None:
                 graph.reconcile(workspace)
         yield
     finally:
@@ -71,7 +72,20 @@ app.add_middleware(
     allowed_hosts=LOCAL_HOSTS,
 )
 app.add_middleware(BodyLimit)
+app.add_middleware(PrivateResponses)
 ROOT = "/api/v1"
+MAX_SQLITE_INTEGER = (1 << 63) - 1
+
+
+@contextmanager
+def index_access():
+    lock = app.state.index.lock
+    if not lock.acquire(timeout=2):
+        raise HTTPException(503, "Local retrieval is busy. Retry shortly.")
+    try:
+        yield
+    finally:
+        lock.release()
 
 
 @app.exception_handler(RequestValidationError)
@@ -111,10 +125,10 @@ def settings(w=Depends(scope)):
 @app.put(ROOT + "/settings")
 def save_settings(choice: ModelChoice, w=Depends(scope)):
     try:
-        response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=4)
+        response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=4, trust_env=False)
         response.raise_for_status()
         installed = {row["name"] for row in response.json()["models"]}
-    except (httpx.HTTPError, ValueError, KeyError):
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
         raise HTTPException(503, "Could not list local Ollama models") from None
     if choice.model not in installed:
         raise HTTPException(422, "Choose an installed local Ollama model tag")
@@ -143,7 +157,8 @@ class ConversationTitle(BaseModel):
 
 @app.get(ROOT + "/conversations")
 def list_conversations(
-    w=Depends(scope), offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100),
+    w=Depends(scope), offset: int = Query(0, ge=0, le=MAX_SQLITE_INTEGER),
+    limit: int = Query(50, ge=1, le=100),
 ):
     with app.state.db.connect() as db:
         return [
@@ -163,7 +178,7 @@ def create_conversation(w=Depends(scope)):
 
 @app.get(ROOT + "/conversations/{conversation}")
 def read_conversation(
-    conversation: str, w=Depends(scope), offset: int = Query(0, ge=0),
+    conversation: str, w=Depends(scope), offset: int = Query(0, ge=0, le=MAX_SQLITE_INTEGER),
     limit: int = Query(100, ge=1, le=100),
 ):
     with app.state.db.connect() as db:
@@ -191,7 +206,7 @@ def rename_conversation(conversation: str, body: ConversationTitle, w=Depends(sc
 
 @app.delete(ROOT + "/conversations/{conversation}")
 def delete_conversation(conversation: str, w=Depends(scope)):
-    with app.state.index.lock:
+    with index_access():
         with app.state.db.connect() as db:
             conversations.delete(db, w, conversation)
         if app.state.knowledge_graph is not None:
@@ -201,7 +216,7 @@ def delete_conversation(conversation: str, w=Depends(scope)):
 
 @app.post(ROOT + "/memories", status_code=201)
 def add(fact: Fact, w=Depends(scope)):
-    with app.state.index.lock:
+    with index_access():
         with app.state.db.connect() as db:
             result = create(
                 db,
@@ -209,7 +224,7 @@ def add(fact: Fact, w=Depends(scope)):
                 fact,
                 semantic_matches=lambda: app.state.index.search(w, fact.content, limit=3),
             )
-        app.state.index.reconcile()
+        app.state.index.sync_workspace(w, priority=result["id"])
         if app.state.knowledge_graph is not None:
             app.state.knowledge_graph.reconcile(w, priority=result["id"])
     return public_record(result)
@@ -218,7 +233,7 @@ def add(fact: Fact, w=Depends(scope)):
 @app.get(ROOT + "/memories")
 def memories(
     w=Depends(scope),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_SQLITE_INTEGER),
     limit: int = Query(50, ge=1, le=200),
     kind: str | None = None,
 ):
@@ -261,7 +276,7 @@ class MemoryPatch(BaseModel):
 
 @app.patch(ROOT + "/memories/{memory}")
 def change(memory: str, patch: MemoryPatch, w=Depends(scope)):
-    with app.state.index.lock:
+    with index_access():
         with app.state.db.connect() as db:
             current = one(db, w, memory)
             if (
@@ -275,7 +290,7 @@ def change(memory: str, patch: MemoryPatch, w=Depends(scope)):
                 raise HTTPException(422, "Provide a field to update")
             values.update(changes)
             result = edit(db, w, memory, Fact.model_validate(values))
-        app.state.index.reconcile()
+        app.state.index.sync_workspace(w, priority=result["id"])
         if app.state.knowledge_graph is not None:
             app.state.knowledge_graph.reconcile(w, priority=result["id"])
     return public_record(result)
@@ -283,10 +298,11 @@ def change(memory: str, patch: MemoryPatch, w=Depends(scope)):
 
 @app.delete(ROOT + "/memories/{memory}")
 def remove(memory: str, w=Depends(scope)):
-    with app.state.index.lock:
+    with index_access():
         with app.state.db.connect() as db:
             delete(db, w, memory)
-        app.state.index.reconcile()
+        index = app.state.index
+        index.sync_workspace(w, priority=memory, deletion=True)
         graph = app.state.knowledge_graph
         if graph is not None:
             graph.reconcile(w, priority=memory)
@@ -295,15 +311,21 @@ def remove(memory: str, w=Depends(scope)):
             pending = projected and db.execute(
                 "SELECT 1 FROM graph_jobs WHERE workspace=? AND memory=?", (w, memory)
             ).fetchone() is not None
+            index_pending = db.execute(
+                "SELECT 1 FROM index_jobs WHERE workspace=? AND memory=?", (w, memory)
+            ).fetchone() is not None
     retention = "Original conversation messages and existing backups are retained."
     if pending:
         retention += " Neo4j cleanup is pending. This memory is excluded from retrieval."
-    return {"deleted": True, "retention": retention, "graph_cleanup_pending": bool(pending)}
+    if index_pending:
+        retention += " Qdrant cleanup is pending. This memory is excluded from retrieval."
+    return {"deleted": True, "retention": retention, "graph_cleanup_pending": bool(pending),
+            "index_cleanup_pending": index_pending}
 
 
 @app.post(ROOT + "/context/retrieve")
 def inspect(body: Inspect, w=Depends(scope)):
-    with app.state.index.lock:
+    with index_access():
         graph = app.state.knowledge_graph
         metrics = {}
         candidates = retrieve(app.state.db, app.state.index, w, body.query, graph=graph, graph_trace=metrics)
@@ -327,7 +349,7 @@ def chat(body: Chat, w=Depends(scope)):
     started = monotonic()
     pack(body.message, [], [], body.budget)
     try:
-        with app.state.index.lock:
+        with index_access(), tracing_context(enabled=False):
             model = configured_model(w)
             workflow = (
                 app.state.workflow
@@ -349,7 +371,7 @@ def chat(body: Chat, w=Depends(scope)):
                     "conversation": body.conversation_id,
                 }
             )
-    except (KeyError, ValueError):
+    except (HTTPException, KeyError, ValueError):
         raise
     except Exception:
         raise HTTPException(
@@ -382,7 +404,8 @@ def benchmark(body: Benchmark, w=Depends(scope)):
 
     def worker():
         try:
-            result = run(body.suite, model=configured_model(w))
+            with tracing_context(enabled=False):
+                result = run(body.suite, model=configured_model(w))
             status = "complete"
         except Exception:
             result = {"detail": "Benchmark failed. Check model and local storage."}

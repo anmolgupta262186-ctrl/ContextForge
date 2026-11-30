@@ -16,13 +16,15 @@ class Index:
         self.client = QdrantClient(path=str(Path(directory) / "vectors"))
         self.encoder = encoder
         if not self.client.collection_exists(COLLECTION):
+            # Queue authoritative rows before creating the collection. A restart
+            # after collection creation must still have the rebuild jobs.
+            self.rebuild()
             self.client.create_collection(
                 COLLECTION,
                 vectors_config=models.VectorParams(
                     size=384, distance=models.Distance.COSINE
                 ),
             )
-            self.rebuild()
 
     def embed(self, texts):
         with self.lock:
@@ -43,14 +45,18 @@ class Index:
             for row in db.execute("SELECT workspace,id,version FROM memories"):
                 enqueue(db, *row)
 
-    def reconcile(self, batch=64):
+    def reconcile(self, batch=64, *, workspace=None, priority=None):
         with self.lock:
             while True:
                 with self.db.connect() as db:
+                    db.execute("BEGIN IMMEDIATE")
                     jobs = db.execute(
-                        """SELECT j.*,m.content,m.status,m.valid_until FROM index_jobs j LEFT JOIN memories m
-                        ON m.workspace=j.workspace AND m.id=j.memory ORDER BY j.rowid LIMIT ?""",
-                        (batch,),
+                        """SELECT j.*,m.content,m.status,m.valid_until
+                        FROM index_jobs j LEFT JOIN memories m
+                        ON m.workspace=j.workspace AND m.id=j.memory
+                        WHERE (? IS NULL OR j.workspace=?)
+                        ORDER BY (j.memory IS ?) DESC, (m.id IS NULL) DESC,j.rowid LIMIT ?""",
+                        (workspace, workspace, priority, batch),
                     ).fetchall()
                     if not jobs:
                         return
@@ -81,6 +87,17 @@ class Index:
                         "DELETE FROM index_jobs WHERE memory=? AND version=?",
                         [(j["memory"], j["version"]) for j in jobs],
                     )
+                if workspace is not None:
+                    return
+
+    def sync_workspace(self, workspace, *, priority=None, deletion=False):
+        """Replay one scoped batch, or just the requested tombstone for a deletion."""
+        try:
+            self.reconcile(batch=1 if deletion else 64, workspace=workspace, priority=priority)
+        except Exception:
+            # The SQLite write is already committed. Leave the outbox intact for replay.
+            return False
+        return True
 
     def search(self, workspace, query, limit=30):
         return self.search_many(workspace, [query], limit)[0]

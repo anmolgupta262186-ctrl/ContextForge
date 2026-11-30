@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
 MODEL = "sentence-transformers/all-MiniLM-L6-v2"
@@ -21,6 +22,22 @@ FILES = (
 )
 
 
+def verified(path, info):
+    if not path.is_file() or path.stat().st_size != info["size"]:
+        return False
+    if "lfs" in info:
+        digest = hashlib.sha256()
+        expected = info["lfs"]["sha256"]
+    else:
+        # Hugging Face identifies ordinary Git blobs by their header and bytes.
+        digest = hashlib.sha1(f"blob {info['size']}\0".encode(), usedforsecurity=False)
+        expected = info["blobId"]
+    with path.open("rb") as stream:
+        while chunk := stream.read(262144):
+            digest.update(chunk)
+    return digest.hexdigest() == expected
+
+
 def main():
     base = Path(".local/models/minilm") / REV
     with urlopen(
@@ -32,24 +49,23 @@ def main():
         path = base / name
         path.parent.mkdir(parents=True, exist_ok=True)
         info = metadata[name]
-        if path.exists() and path.stat().st_size == info["size"]:
+        if verified(path, info):
             continue
-        temp = path.with_suffix(".part")
-        digest = hashlib.sha256()
-        with (
-            urlopen(
-                f"https://huggingface.co/{MODEL}/resolve/{REV}/{name}", timeout=90
-            ) as r,
-            temp.open("wb") as out,
-        ):
-            while chunk := r.read(262144):
-                out.write(chunk)
-                digest.update(chunk)
-        if temp.stat().st_size != info["size"] or (
-            "lfs" in info and digest.hexdigest() != info["lfs"]["sha256"]
-        ):
-            raise ValueError(f"Incomplete download of {name}")
-        temp.replace(path)
+        with TemporaryDirectory(dir=path.parent) as scratch:
+            temp = Path(scratch) / "download"
+            with (
+                urlopen(f"https://huggingface.co/{MODEL}/resolve/{REV}/{name}", timeout=90) as r,
+                temp.open("wb") as out,
+            ):
+                remaining = info["size"]
+                while chunk := r.read(min(262144, remaining + 1)):
+                    remaining -= len(chunk)
+                    if remaining < 0:
+                        raise ValueError(f"Oversized download of {name}")
+                    out.write(chunk)
+            if not verified(temp, info):
+                raise ValueError(f"Integrity check failed for {name}")
+            temp.replace(path)
 
 
 if __name__ == "__main__":

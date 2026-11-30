@@ -320,3 +320,29 @@ The detector uses surface patterns. A separate probe admitted an indirect Englis
 | `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m pytest -q tests/workflows/test_evidence_security.py tests/storage/test_evidence_migration.py tests/optimization/test_pack.py tests/workflows/test_agentic.py tests/graph/test_graph_retrieval.py tests/retrieval/test_temporal.py tests/test_foundation.py` | 78 passed, 3 provider-gated skips in 2.15 s. |
 | `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 CONTEXTFORGE_LIVE_TEST=1 CONTEXTFORGE_GRAPH_LIVE_TEST=1 python -m pytest -q tests/workflows/test_evidence_security.py -k live --tb=short` | 2 scenarios passed in 39.80 s, covering nine live turns. Neo4j ran on a disposable loopback store and the installed Ollama model was reused. |
 | `git diff --cached --check` and `git diff 2da1b1e --exit-code -- benchmarks` | Passed. Unrelated in-progress audit edits were kept outside this checkpoint. |
+
+## 2026-11-30 · Security and architecture audit
+
+Resumed at `e55b854`. Preserved the unfinished request-body deadline, launcher concurrency limit, loopback Ollama settings, durable Neo4j projection marker, and pinned-model cache integrity checks. The review covered routes and scope resolution, SQL and Cypher boundaries, storage and migrations, memory and conversation deletion, retrieval mode combinations, inference limits, dependency metadata and browser rendering.
+
+| Severity | Findings and resolution |
+|---|---|
+| Medium | A failed embedding could block vector deletion and unrelated workspaces could contribute to request-time replay. Scoped replay now processes one bounded batch, and deletion replays its tombstone independently. An outbox failure preserves the committed SQLite state and is reported in deletion results or chat warnings. A missing Qdrant collection queues rebuild work before collection creation. |
+| Medium | The Ollama adapter could inherit a provider endpoint, proxy, API key or redirect behavior. Chat uses a fixed loopback address with proxy and redirect handling disabled, strips inherited authorization, and API inference disables LangSmith tracing. |
+| Medium | Cold Neo4j query compilation exceeded the 750 ms transaction allowance on a fresh store. The first live run saw three graph test failures and Neo4j logged transaction timeouts. Raised the bounded server transaction allowance to three seconds while keeping connection and pool acquisition at 750 ms. When a later graph clause fails, earlier SQLite-validated paths remain available. |
+| Low | Duplicate authentication and CSRF headers are rejected. API responses carry a no-store policy. SQLite pagination rejects out-of-range integers. Lock contention and extraction prompt size now have explicit bounds. Markdown links suppress the referrer. |
+| Low | Migration v7 fixes historical BM25 invalidation when an archive is replaced or moved and queues projection updates when the stored admission flag changes. Temporal parsing rejects vague month combinations and out-of-range UTC bounds. Agentic refinement checks the original clause's validity before assigning evidence and shares one retrieval time across search rounds. |
+
+The first live pass also found a stale test expectation for a recoverable Qdrant outage. The regression now checks the warning, durable queue and successful retry. Migration testing uses disposable databases and includes the concurrent migration from v5. The working user database was left unopened and archived benchmark files matched `e55b854`. The comprehensive benchmark and deployment remain pending.
+
+No confirmed critical or high-severity application defect was identified within the trusted-local scope. The README records residual prompt-injection and answer-verification risk, local process and browser trust, retention and delayed cleanup, and cooperative deadlines. Public or untrusted multi-user use remains outside the release boundary. Live tests used the installed `llama3.2:3b` tag. The daemon's cloud-status route returned 404, so cloud-disable status remains unverified before private-data use.
+
+| Validation | Observed result |
+|---|---|
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 CONTEXTFORGE_LIVE_TEST=1 CONTEXTFORGE_GRAPH_LIVE_TEST=1 python -m pytest -q --tb=short` | 126 passed in 181.75 s with Ollama 0.40.6, `llama3.2:3b`, MiniLM and a fresh disposable Neo4j Community 5.26.34 instance on OpenJDK 21. Coverage included projection lifecycle, scoped writes and reads, stale records, deletion and replay, current and historical recall, and the live evidence-boundary cases. |
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m pytest -q --tb=short` | 117 passed and 9 live-gated tests skipped in 5.97 s. |
+| `npm --prefix frontend exec -- tsc --noEmit -p frontend/tsconfig.json` and `npm --prefix frontend run build` | TypeScript and Vite 8.4.0 production build passed. |
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m scripts.retrieval_check` | Real MiniLM passed development labels, semantic paraphrase and unrelated-query gating. |
+| `python -m scripts.model` | The existing cache passed verification against the pinned Hugging Face revision. |
+| `uv lock --check --offline`, `uv pip check`, `uv audit --locked`, `npm --prefix frontend audit` | 90 lock entries resolved and 89 installed Python distributions passed compatibility checks. OSV reported zero advisories and adverse statuses across 89 Python packages. npm reported zero advisories. These scans cover package metadata, with standalone runtime advisories reviewed separately. |
+| `git diff --check`, `bash -n scripts/serve.sh`, and `git diff e55b854 --exit-code -- benchmarks` | Passed. |

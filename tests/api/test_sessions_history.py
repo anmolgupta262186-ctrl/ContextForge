@@ -54,6 +54,13 @@ def test_session_restart_expiration_logout_and_csrf(workspace, monkeypatch):
                 row = db.execute("SELECT digest,expires FROM auth_sessions").fetchone()
                 assert tuple(row) == (hashlib.sha256(secret.encode()).hexdigest(), 160)
             assert (await browser.post("conversations", headers={"Origin": ORIGIN})).status_code == 403
+            duplicate_origin = [*CSRF.items(), ("Origin", "http://other.test")]
+            denied = await browser.post("conversations", headers=duplicate_origin)
+            assert denied.status_code == 403 and denied.headers["cache-control"] == "no-store"
+            duplicate_auth = [("Authorization", "Bearer first"), ("Authorization", "Bearer second")]
+            denied = await browser.get("settings", headers=duplicate_auth)
+            assert denied.status_code == 401 and denied.headers["cache-control"] == "no-store"
+            assert (await browser.get("conversations?offset=9223372036854775808")).status_code == 422
             assert (await browser.post("conversations", headers={**CSRF, "Origin": ORIGIN + ":3000"})).status_code == 403
             assert (await browser.post("auth/logout", headers={**CSRF, "Origin": "null"})).status_code == 403
             assert (await browser.get("memories", headers={"Host": "example.test"})).status_code == 400

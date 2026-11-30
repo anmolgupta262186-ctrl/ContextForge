@@ -30,7 +30,7 @@ def test_v1_migration_preserves_history_and_existing_data(tmp_path):
 
     database = Database(tmp_path)
     with database.connect() as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 7
         assert tuple(db.execute("SELECT valid_from,valid_until FROM memories").fetchone()) == (None, None)
         assert conversations.one(db, "alice", "old") == {
             "id": "old", "created": "2026-11-28", "updated": "2026-11-29",

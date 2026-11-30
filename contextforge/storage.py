@@ -23,7 +23,7 @@ class Database:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             migrations = (
                 "schema.sql", "schema_v2.sql", "schema_v3.sql", "schema_v4.sql",
-                "schema_v5.sql", "schema_v6.sql",
+                "schema_v5.sql", "schema_v6.sql", "schema_v7.sql",
             )
             if version > len(migrations):
                 raise RuntimeError("Database requires a newer ContextForge version")

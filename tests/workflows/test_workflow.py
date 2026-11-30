@@ -203,10 +203,13 @@ def test_exact_retry_reconciles_previously_committed_memory(store, monkeypatch):
 
     with monkeypatch.context() as patch:
         patch.setattr(index.client, "upsert", fail)
-        with pytest.raises(OSError):
-            turn(flow, "I prefer white tea.")
+        degraded = turn(flow, "I prefer white tea.")
+        assert degraded["warnings"] == ["Vector index synchronization pending"]
+        with db.connect() as conn:
+            assert conn.execute("SELECT 1 FROM index_jobs").fetchone()
     duplicate = turn(flow, "I prefer white tea!")
     assert duplicate["usage"]["extraction"] is None
+    assert not duplicate["warnings"]
     assert index.client.count("memories").count == 1
     with db.connect() as conn:
         assert len(records(conn, "alice")) == 1

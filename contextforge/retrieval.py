@@ -225,7 +225,7 @@ def collect_scores(
                 str(p.id): round(p.score, 6)
                 for p in points
                 if str(p.id) in rows and (allowed is None or str(p.id) in allowed)
-                and p.payload["version"] == rows[str(p.id)]["version"]
+                and (p.payload or {}).get("version") == rows[str(p.id)]["version"]
             }
             if historical:
                 _, period, clause = plans[position]
