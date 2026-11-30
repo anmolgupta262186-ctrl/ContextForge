@@ -1,36 +1,54 @@
-# ContextForge v1.0
+<p align="center">
+  <img src="frontend/public/contextforge.svg" alt="ContextForge logo" width="96" height="96">
+</p>
 
-ContextForge is a local memory and context optimization engine for LLM chat. A sliding window can lose facts from older conversations, while replaying the entire transcript spends input tokens on unrelated text and can surface outdated preferences. ContextForge stores facts with provenance, retrieves them across conversations and shows which evidence reached the model under a bounded prompt budget.
+<h1 align="center">ContextForge</h1>
 
-- **Persistent memory with validity and provenance.** Extract facts from user turns, review ambiguous updates, edit records and inspect their revisions. Separate when a fact was recorded from when it was valid.
-- **Hybrid and temporal retrieval.** Fuse CPU MiniLM and BM25 candidates, gate them by relevance, then rank by relevance, importance, recency and capped use frequency. Apply workspace and time eligibility before historical search, and check persistent index hits against SQLite.
-- **Inspectable prompt packing.** Reserve space for the system instructions, query, recent turns and output. Inspect the ranked candidates, selected evidence, exclusions and token estimates. The trace distinguishes conservative UTF-8-based estimates from Ollama's reported usage.
-- **Recoverable projections.** SQLite commits the authoritative memory and index jobs together. Qdrant Local and optional Neo4j projections can replay pending work. The dashboard supports chat history, memory editing, context inspection and benchmark results.
+<p align="center">Persistent memory and token-bounded context for local LLM chat</p>
+
+Long chat histories mix important facts with unrelated or outdated details. Sending the entire transcript consumes input tokens, while a sliding window can drop the facts a later question needs. ContextForge stores typed memories across conversations, retrieves evidence that fits the question and its time frame, and shows how that evidence was ranked and packed into the model prompt.
+
+In the **v1.0 synthetic evaluation**, the default configuration used **58.2% fewer provider input tokens** than screened full history and answered **8/9** paired questions strictly correctly versus **7/9** for the baseline. It achieved **94% macro Recall@10** across 25 labeled retrieval cases. [Evaluation and raw data](benchmarks/results/v1.0.0-e8ac496/README.md)
+
+## Core features
+
+- **Memory with provenance and validity.** Extract structured facts from user turns, preserve revisions, send ambiguous updates to review, and retrieve past facts using supported time references. Search and edit records in Memory Explorer.
+- **Hybrid ranking.** Fuse MiniLM vector search and BM25 with reciprocal rank fusion. Gate by relevance, then rank using relevance, importance, recency and capped retrieval frequency. Check indexed records against SQLite for workspace, version and validity.
+- **Traceable prompt budgets.** Reserve room for instructions, the query, recent turns and the reply. The Context Inspector shows candidates, scores, packing decisions and estimated token counts. Chat also displays provider-reported input and output usage when available.
+- **Recoverable storage.** Commit memory changes and index jobs together in SQLite. Replay pending jobs to reconcile Qdrant Local and the optional Neo4j projection.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     UI["React dashboard"] --> API["FastAPI · workspace scope"]
-    API --> W["LangGraph · ingest, retrieve, pack, generate"]
-    W --> DB[("SQLite · memory, revisions, outbox")]
-    W --> R["MiniLM + BM25 · scope, validity and ranking"]
+    API --> W["LangGraph · bounded chat workflow"]
+    W --> DB[("SQLite · messages, memories, revisions, jobs")]
+    W --> R["Hybrid retrieval · MiniLM + BM25"]
     R --> DB
     R --> Q[("Qdrant Local")]
-    DB -->|index jobs| Q
+    DB -->|durable index jobs| Q
+    R --> P["Prompt budget and evidence trace"]
+    P --> L["LangChain adapter"]
+    L --> O["Ollama · local Llama 3.2"]
     DB -.->|optional projection| G[("Neo4j Community")]
     R -.->|optional typed paths| G
-    W --> L["LangChain · loopback Ollama"]
     E["Benchmark runner · disposable stores"] --> W
 ```
 
-**Stack.** Python 3.12, FastAPI, Pydantic, LangGraph, LangChain, SQLite, Qdrant Local, sentence-transformers, CPU PyTorch and Ollama. The dashboard uses React, TypeScript, Tailwind CSS, Vite, Recharts and Lucide. [Architecture and data model](ARCHITECTURE.md)
+| Layer | Stack |
+| --- | --- |
+| API and workflow | Python 3.12, FastAPI, Pydantic, LangGraph, LangChain, Ollama |
+| Memory and retrieval | SQLite, Qdrant Local, sentence-transformers, CPU PyTorch, BM25, optional Neo4j |
+| Dashboard | React, TypeScript, Tailwind CSS, Vite, Recharts, Lucide |
 
-## Install on Linux x86_64
+[Architecture and storage model](ARCHITECTURE.md) · [API and local operations](docs/local-operations.md)
 
-Use Git, Python 3 with pip, Node 20.19+ within Node 20 or Node 22.12 and later, npm, and a local Ollama installation. The supported path was checked on Ubuntu with Node 24.22.3, npm 11.19.1 and Python 3.12.16. The first install needs network access for packages and model files. The commands below keep the Python runtime, caches and application dependencies under the repository. [Ollama for Linux](https://docs.ollama.com/linux)
+## Quick start
 
-From the repository root:
+Use Linux x86_64, Git, Python 3 with pip, Node 20.19+ within Node 20 or Node 22.12+, npm, and a local Ollama installation. The tested setup used Python 3.12.16, Node 24.22.3 and npm 11.19.1 on Ubuntu. The first install downloads locked packages and model files. [Ollama setup for Linux](https://docs.ollama.com/linux) · [Vite runtime requirements](https://vite.dev/guide/)
+
+From the repository root, set up the project-local Python environment, pinned MiniLM model and dashboard.
 
 ```bash
 source scripts/env.sh
@@ -41,185 +59,93 @@ python -m scripts.model
 npm --prefix frontend ci
 ```
 
-Start Ollama if needed. On a host that uses an interactive daemon, run this in a dedicated terminal. The daemon binds to the address used by ContextForge.
+If Ollama is stopped, start it in a dedicated terminal. For an existing daemon, verify its cloud setting before using private inputs. [Ollama cloud settings](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
 
 ```bash
 OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 ollama serve
 ```
 
-In another terminal, download the local chat model and check the daemon. For an existing service, apply its cloud setting as described below before using private inputs.
+In another terminal, download the chat model and start the API.
 
 ```bash
 OLLAMA_HOST=127.0.0.1:11434 ollama pull llama3.2:3b
-curl -fsS http://127.0.0.1:11434/api/status
-```
-
-## Start and use
-
-Run the API and dashboard in separate terminals from the repository root.
-
-```bash
 ./scripts/serve.sh
 ```
+
+Start the dashboard in a separate terminal.
 
 ```bash
 npm --prefix frontend run dev
 ```
 
-Open the loopback URL Vite prints, usually `http://127.0.0.1:5173`. Sign in with the token from the ignored file `.local/workspace-token`. Add “My field notebook cover is green” in **Memory Explorer**, then ask “What color is my field notebook cover?” in a new chat. Open **View context** to inspect the memory and usage, or use **Developer Tools → Context Inspector** to test retrieval without a chat completion.
+Open the Vite loopback URL, usually `http://127.0.0.1:5173`, and sign in using the token in `.local/workspace-token`. Add “The observatory field notebook has a green cover” in **Memory Explorer**, then ask “What color is the observatory field notebook cover?” in a new chat. Expand **View context** to see the evidence and usage, or use **Developer Tools → Context Inspector** to inspect retrieval without generating a reply.
 
-The API uses one worker per data directory. The default data directory is `data/`. Set `CONTEXTFORGE_TOKEN` for a custom token or use distinct comma-separated tokens for separate trusted workspaces. To customize startup, copy [the environment template](.env.example) to `.env`, edit it, and run `set -a; source ./.env; set +a` in the API terminal before starting. Local startup uses the Vite proxy. The production frontend build is written to `frontend/dist/` and needs a same-origin API proxy when served. This release uses native local startup. Docker was unavailable for validation.
+One API worker owns each data directory. The default is `data/`. Startup and the development proxy bind to loopback. The production frontend build in `frontend/dist/` requires a same-origin API proxy. [Environment settings](.env.example) · [Proxy and session setup](docs/local-operations.md#sessions-and-conversation-history)
 
-## API
+## Screenshots
 
-FastAPI serves the interactive schema at `http://127.0.0.1:8000/docs` and the machine-readable schema at `/openapi.json`. API routes use the `/api/v1` prefix. Send the workspace token in an `Authorization: Bearer` header for CLI requests. Browser clients can exchange it for a cookie using the auth routes.
+The app was captured in a disposable workspace with fictional observatory data and one local Ollama reply. The dashboard shows an [archived synthetic held-out run](benchmarks/results/heldout.md).
 
-| Method and path | Purpose |
+![Conversation with a recalled notebook fact, selected memories and provider usage](docs/screenshots/conversation.png)
+
+| Memory Explorer | Context Inspector | Benchmark dashboard |
+| --- | --- | --- |
+| [![Searchable memory records with type, status and version](docs/screenshots/memory-explorer.png)](docs/screenshots/memory-explorer.png) | [![Candidate scores, ranking factors and token accounting](docs/screenshots/context-inspector.png)](docs/screenshots/context-inspector.png) | [![Archived held-out run with provider input tokens by strategy](docs/screenshots/benchmark-dashboard.png)](docs/screenshots/benchmark-dashboard.png) |
+
+## v1.0 benchmark
+
+The frozen `final-v1` fixture, evaluated at source checkpoint `e8ac496`, compared **nine configurations across 27 synthetic cases** for **243 retrieval-only comparisons**. Each configuration then answered the same nine preselected cases, one per category, for **81 live benchmark turns**. The live run used Ollama with `llama3.2:3b` on an Intel Core i5-1334U CPU, with a fixed generation configuration and rotated strategy order.
+
+| Configuration | Macro Recall@10 | Strictly correct | Provider input tokens |
+| --- | ---: | ---: | ---: |
+| Screened full history | 0% | 7/9 | 7,215 |
+| Sliding window | 0% | 1/9 | 2,699 |
+| Semantic RAG | 84% | 6/9 | 4,893 |
+| Standard hybrid RAG | 84% | 6/9 | 4,932 |
+| **ContextForge default** | **94%** | **8/9** | **3,014** |
+| Compression | 94% | 8/9 | 2,902 |
+| Agentic | 94% | 6/9 | 3,031 |
+| GraphRAG | 100% | 9/9 | 2,997 |
+| Combined | 100% | 7/9 | 4,010 |
+
+Macro Recall@10 averages the fraction of labeled evidence retrieved per case over the 25 cases with gold evidence. The history baselines rank the ten most recent messages for this metric. Screened full history can still include older evidence in its prompt, and the fixture places gold evidence early. One retrieval-only full-history case exceeded its context guard. A single reviewer graded exact answers against frozen keys. Provider totals sum Ollama-reported input tokens for all scored attempts, including three corrective calls in the combined arm.
+
+The default and screened full history made nine provider calls each. The default's **58.2%** input reduction fell short of the project's 60% target. Pre-seeded evidence excludes extraction cost. The nine serial pairs, synthetic cases, single reviewer, shared caches and one model and host limit what the results say about answer quality and latency in other settings. [Full methodology, grades, latency and reproduction](benchmarks/results/v1.0.0-e8ac496/README.md)
+
+### Earlier 10,000-record scalability benchmark
+
+At the earlier `8a897cb` checkpoint, a synthetic 10,000-record shipment benchmark found all 20 target records in the top ten, with retrieval p50/p95 of **212/218 ms** on CPU. It used exact shipment identifiers and made zero provider calls. Rankings and packed lists matched after reopening storage. These archived measurements cover retrieval and persistence. The v1.0 evaluation above used its own 27-case fixture. [Archived stress data](benchmarks/results/final-stress-10k.json) · [Archived methodology](benchmarks/results/final-v1.md)
+
+## Configuration and verification
+
+Temporal retrieval is enabled by default. Export optional flags in the API terminal before startup. [Environment template](.env.example) · [Advanced setup and bounds](docs/local-operations.md#optional-features)
+
+| Flag | Behavior |
 | --- | --- |
-| `GET /health` | Unauthenticated storage health, schema version and configured model name |
-| `POST /auth/login`, `GET /auth/session`, `POST /auth/logout` | Create, check and revoke a browser session |
-| `POST /chat` | Send `message`, optional `conversation_id` and optional memory `budget` (0–4096, default 2048). Returns the answer, IDs, evidence trace and metrics. |
-| `POST /context/retrieve` | Send `query` and optional `budget` to inspect candidates and prompt selection without generating an answer |
-| `GET, POST /conversations`, `GET, PATCH, DELETE /conversations/{id}` | List, start, read, rename or delete conversations |
-| `GET, POST /memories`, `GET, PATCH, DELETE /memories/{id}` | List, create, read with revisions, edit or delete memories |
-| `GET, PUT /settings` | Read or set the workspace's installed Ollama model |
-| `POST /benchmarks/run`, `GET /benchmarks/results` | Start a `heldout` or `stress-10k` job and read scoped status and results |
-
-```bash
-curl -fsS http://127.0.0.1:8000/api/v1/context/retrieve \
-  -H "Authorization: Bearer $(cat .local/workspace-token)" \
-  -H 'Content-Type: application/json' \
-  -d '{"query":"What color is my field notebook cover?","budget":512}'
-```
-
-## Benchmarks
-
-The **final evaluation** ran against product checkpoint `8a897cb`. Checkpoint `5b7ff8b` records its frozen fixtures, raw results and judgments. The v1.0 temporal routing fix landed after that evaluation.
-
-The suite compared nine configurations across 27 synthetic cases, for 243 retrieval-only runs. It also ran 108 equal-budget diagnostics and 81 Ollama turns on a fixed nine-case subset using local `llama3.2:3b` on an Intel i5-1334U. Evidence was pre-seeded. Recall@10 is macro-averaged over queries with labeled evidence. Precision@10 counts all ten slots per question. A single reviewer graded exact observed answers against frozen keys for correctness, support and contradictions.
-
-| Archived configuration | Recall@10 | Precision@10 | Strict answers | Ollama input tokens |
-| --- | ---: | ---: | ---: | ---: |
-| Screened full history | 0% | 0% | 7/9 | 7,215 |
-| Sliding window | 0% | 0% | 1/9 | 2,699 |
-| Semantic RAG | 84% | 11.11% | 6/9 | 4,893 |
-| Standard hybrid RAG | 84% | 11.11% | 6/9 | 4,932 |
-| ContextForge default | 86% | 11.11% | 7/9 | 2,836 |
-| Compression | 86% | 11.11% | 7/9 | 2,724 |
-| Agentic | 86% | 11.11% | 6/9 | 2,870 |
-| GraphRAG | 92% | 12.22% | 8/9 | 2,819 |
-| Combined | 92% | 12.22% | 7/9 | 3,447 |
-
-On those nine paired turns, the default used **60.7% fewer Ollama input tokens** than screened full history and both arms scored 7/9. Full history could pass evidence older than its top ten, and the fixture intentionally placed evidence early. The answer and latency results describe a small, serial sample on one model with shared warm caches.
-
-A separate archived 10,000-record synthetic shipment run found all 20 gold records in the top ten, with 10% precision and retrieval p50/p95 of **212/218 ms**. Rankings and packed lists matched after reopening. The run used 46.0 MiB of persistent storage and peaked at 872.3 MiB runner RSS. The queries used shipment identifiers and made zero model calls.
-
-The release changes which memory records can be selected for unqualified past-tense and ambiguous month questions. A post-fix retrieval-only replay found 94% recall@10 for the default and 100% for GraphRAG on the same synthetic fixture. The archived answer quality, provider-token savings and end-to-end timings require a new live run and grading for v1.0 claims. The archived shipment latency and resource figures describe the earlier checkpoint. [Final methods, results and reproduction](benchmarks/results/final-v1.md) · [Release replay](PROGRESS.md#2026-11-30--v10-release-preparation) · [Final stress data](benchmarks/results/final-stress-10k.json)
-
-### Run checks and reproduce
+| `CONTEXTFORGE_COMPRESSION=1` | Collapses exact repeated passages in prompt evidence after checking the savings. |
+| `CONTEXTFORGE_AGENTIC=1` | Enables bounded targeted evidence search and heuristic answer coverage checks. |
+| `CONTEXTFORGE_AGENT_CORRECT=1` | Allows one corrective generation in agentic mode, subject to the configured limits. |
+| `CONTEXTFORGE_GRAPHRAG=1` | Adds one- and two-hop typed Neo4j evidence with SQLite source checks. Requires the graph extra and a local Neo4j service. |
 
 ```bash
 source scripts/env.sh
 HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m pytest -q
 npm --prefix frontend run build
-python -m benchmarks.run --suite heldout
-python -m benchmarks.run --suite stress-10k
 ```
 
-The default tests use offline fixtures. The held-out benchmark uses the configured local provider and a substring answer rubric. The stress suite uses disposable storage. To reproduce the final matrix, install the optional Neo4j runtime and Python driver, then run `bash benchmarks/final-run.sh /tmp/contextforge-final-v1-replay.json --retrieval-only` with a fresh output path. The launcher uses Git to record source provenance and starts its own loopback Neo4j instance on port 17688. Omit `--retrieval-only` for the live matrix. To reproduce the archived conditions, use checkpoint `5b7ff8b`, which combines the evaluated product code with its benchmark runner and fixtures. Grade new answers against the case keys. [Earlier expanded comparison](benchmarks/results/expanded-v1.md) · [Historical held-out comparison](benchmarks/results/heldout.md) · [Development and validation history](PROGRESS.md)
+The default tests run offline. The dashboard also exposes separate `heldout` and `stress-10k` suites. [v1.0 matrix reproduction](benchmarks/results/v1.0.0-e8ac496/README.md#reproduce) · [Validation log](PROGRESS.md)
 
-## Optional features
+## Security and privacy
 
-Temporal retrieval is on by default. The default keeps compression, agentic retrieval, corrective generation and GraphRAG off. Export the relevant setting before starting the API.
+- The demo assumes a trusted local machine and browser profile. The server derives workspace scope from the credential, and browser sessions use an HTTP-only cookie. Treat the bearer token as full workspace access. The local login lacks per-client rate limiting.
+- SQLite stores conversations and memories locally. Deleting a memory removes the record and revisions and queues any pending projection cleanup. Source messages, generated replies, open tabs, local journals and backups can retain copies. Application deletion provides no physical-erasure guarantee.
+- Stored evidence is screened and treated as untrusted data. Indirect or paraphrased instructions can pass the heuristic, and generated answers can be unsupported. Use synthetic or trusted inputs to demonstrate the app.
+- The model adapter calls loopback Ollama. The daemon controls its own cloud settings. Verify cloud disablement before using private data. The v1.0 evaluation used an installed local model on a daemon with cloud features enabled.
 
-| Setting | Behavior and trade-off |
-| --- | --- |
-| `CONTEXTFORGE_COMPRESSION=1` | Removes exact repeated passages during packing if the verified saving meets the threshold. The stored text and indexes are preserved. |
-| `CONTEXTFORGE_AGENTIC=1` | Classifies recall, can retry a targeted evidence search and checks answer coverage heuristically. It may abstain or add latency. |
-| `CONTEXTFORGE_AGENT_CORRECT=1` | Allows one corrective generation when agentic mode is enabled and limits permit it. |
-| `CONTEXTFORGE_GRAPHRAG=1` | Adds one- and two-hop typed relationship evidence from Neo4j with SQLite source checks. |
+[Trust boundaries, deletion and cloud checks](docs/local-operations.md#security-and-data-retention)
 
-Agentic defaults are two searches, three provider attempts, 16,384 estimated reserved tokens and a 90-second cooperative deadline. Set `CONTEXTFORGE_AGENT_SEARCHES`, `CONTEXTFORGE_AGENT_CALLS`, `CONTEXTFORGE_AGENT_TOKENS` and `CONTEXTFORGE_AGENT_SECONDS` to adjust them. Use an installed model with structured-output support and a compatible context window when overriding `CONTEXTFORGE_MODEL`. [Configuration and bounds](ARCHITECTURE.md)
+## Acknowledgments and licensing
 
-## Optional GraphRAG on Linux
+The project was inspired by Samarth's **LLM Context Optimization Engine**. ContextForge implements its own scoped storage, temporal eligibility, prompt traces and evaluation. [Reference project](https://github.com/samarth1412/LLM-Context-Optimization-Engine)
 
-Use a project-local Neo4j Community 5.26.34 tarball and the locked official Python driver. Neo4j 5.26 supports Java 17 and 21. The commands below use the existing OpenJDK 21 on Ubuntu. They assume the base Python environment above and a fresh Neo4j installation directory.
-
-```sh
-source scripts/env.sh
-uv sync --locked --extra graph
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-cf_neo=.local/neo4j-dist
-cf_archive=neo4j-community-5.26.34-unix.tar.gz
-mkdir -p "$cf_neo" .local/neo4j-conf
-curl --fail --location "https://dist.neo4j.org/$cf_archive" --output "$cf_neo/$cf_archive"
-printf '%s  %s\n' a7dff070b505b1df7508df50b13bf15fe523cf7e0d2e344618e88be61b01a9eb \
-  "$cf_neo/$cf_archive" | sha256sum --check -
-tar -xzf "$cf_neo/$cf_archive" -C "$cf_neo"
-export NEO4J_CONF="$PWD/.local/neo4j-conf"
-cat > "$NEO4J_CONF/neo4j.conf" <<'EOF'
-server.default_listen_address=127.0.0.1
-server.bolt.listen_address=127.0.0.1:17687
-server.http.enabled=false
-server.https.enabled=false
-server.memory.heap.initial_size=256m
-server.memory.heap.max_size=512m
-server.memory.pagecache.size=128m
-dbms.usage_report.enabled=false
-EOF
-cf_neo="$cf_neo/neo4j-community-5.26.34"
-(umask 077; python -c 'import secrets; print(secrets.token_urlsafe(36))' > .local/neo4j-password)
-"$cf_neo/bin/neo4j-admin" dbms set-initial-password "$(cat .local/neo4j-password)"
-"$cf_neo/bin/neo4j" console
-```
-
-After the first setup, start Neo4j with the same `JAVA_HOME` and `NEO4J_CONF` and run only its `console` command. In the API terminal, enable GraphRAG with the local password and then start ContextForge.
-
-```sh
-export CONTEXTFORGE_GRAPHRAG=1
-export CONTEXTFORGE_NEO4J_PASSWORD="$(cat .local/neo4j-password)"
-./scripts/serve.sh
-```
-
-Create memories such as “Team Solstice builds Project Firecrest.” and “Team Solstice is based in City Delft.” Ask “Where is the team that builds Project Firecrest based?” or run that question in **Developer Tools → Context Inspector**. Expand a candidate to follow its source path. Use explicit types such as `Team`, `Project`, `Person` or `City`, and distinguish same-type names with qualifiers.
-
-For a backfill or to repair the graph after downtime, run `source scripts/env.sh` and `python -m scripts.graph_rebuild <workspace-id>` with the same graph settings and `CONTEXTFORGE_DATA`. Workspace IDs are the SHA-256 digests of the configured workspace tokens. For the default token use `python -c 'from pathlib import Path; from backend.auth import digest; print(digest(Path(".local/workspace-token").read_text().strip()))'`. Run large rebuilds while the API is idle. Neo4j Community is GPLv3 and the Python driver is distributed under the Apache 2.0 and Python 2.0 license terms. [Neo4j release and checksums](https://neo4j.com/deployment-center/) · [Python driver](https://pypi.org/project/neo4j/6.4.0/) · [Development evaluation and reproduction](benchmarks/results/graph-dev.md)
-
-## Sessions and conversation history
-
-- The browser keeps a host-only `HttpOnly`, `SameSite=Strict` cookie for seven days by default. SQLite stores only the session credential's hash and absolute expiry. The session survives browser and backend restarts with the same browser profile, host, and SQLite data. Use **Settings → Sign out** to revoke the current session. Removing a token from the server configuration and restarting revokes that workspace's sessions. The token still determines the workspace ID, so changing it selects a different workspace.
-- Both development servers bind to loopback. Use the dashboard and API on one origin through the Vite proxy, and use one hostname consistently. Optionally set `CONTEXTFORGE_ORIGIN` to pin the exact dashboard origin, including a non-default port. For HTTPS, serve the dashboard and proxy `/api` on the same HTTPS origin, set `CONTEXTFORGE_ORIGIN` to that origin, and have the proxy preserve the browser's `Origin` header while sending a loopback `Host` to the backend. This enables a `Secure`, `__Host-` cookie. Cookie-authenticated writes require the matching `Origin` and `X-ContextForge-CSRF: 1`. The demo assumes a trusted local machine and browser profile.
-- Chat opens to a welcome screen. **New chat** starts a draft that is saved when you send the first message. The sidebar groups saved chats by their last activity date and lets you reopen, rename, or delete them. Titles come from the first user message unless renamed.
-- **View context** under a reply shows selected memories, scores, token usage, and response latency in the tab where it was generated. Refreshing the tab preserves the conversation and clears these details. **Developer Tools** contains the Context Inspector and Benchmarks.
-- Deleting a conversation removes its title and messages from the active database and detaches live source-message links on retained memories. Saved memories, their revisions, their searchable copies, and existing backups remain. Other conversations may contain the same facts. Delete independently saved memories through Memory Explorer.
-
-## Security and data retention
-
-ContextForge is a trusted-local demo. Keep FastAPI, Vite, Ollama and Neo4j bound to loopback. Use high-entropy workspace tokens and a trusted browser profile. Cookie ports share the same browser host, so treat other services on that host as part of the local trust boundary. Pin `CONTEXTFORGE_ORIGIN` when using a proxy. The bearer token grants full workspace access, and rotating it selects a different workspace ID. Login has no per-client rate limit.
-
-- Session expiry is absolute. Login rotates the presented session and logout revokes it in SQLite. A request that was already authorized can finish after expiry or revocation. Startup removes expired sessions and sessions for unconfigured tokens. API responses request no-store caching.
-- The server derives workspace scope from the authenticated credential. SQL values and Cypher inputs use parameter binding. Qdrant and Neo4j hits must match the scoped SQLite record, including its version and applicable validity. Keep the Qdrant Local store private and only restore it from trusted storage because the client deserializes persisted points.
-- Memory deletion removes the authoritative record and its revisions. The response reports pending Qdrant or Neo4j cleanup when a projection is unavailable. Committed outbox jobs survive restart. Startup and workspace writes replay bounded batches, and chat can retry pending jobs. Re-enable GraphRAG with the original Neo4j store or rebuild that workspace to finish graph cleanup. Deleted evidence is excluded from retrieval while projection cleanup is pending. Source messages, generated replies, other open tabs, database journals, archived reports and backups can retain copies. This is application-level deletion and provides no physical-erasure guarantee.
-- Ollama chat and model lookup use a fixed loopback address, bypass environment proxies, and reject redirects. Chat strips any inherited Ollama API key before sending a request. API chat and benchmark execution disable LangSmith tracing. The Ollama daemon and its model configuration remain trusted. A loopback request alone cannot establish that the daemon operates in local-only mode. Verify cloud disablement before sending private data.
-- Assistant Markdown escapes raw HTML, omits remote images and allows only HTTP, HTTPS and mail links. Clicking a link still opens untrusted content. Other workspace content is rendered as text.
-- Recognized model-directed text is screened before memory extraction, evidence packing, history replay and graph path use. Screening relies on surface patterns. An independent synthetic catalogue record with an indirect response cue passed the release admission check. The archived evaluation also packed an indirect cue in an offline case, which produced no evaluated answer. Paraphrased and multilingual directives can pass, and benign quoted text can be dropped. Blocked text can remain visible to its workspace in inspection and can still use retrieval slots. The current user request reaches the model. Agentic verification is heuristic and may miss unsupported answers. Use synthetic or trusted inputs for the demo and review generated answers before reuse.
-- Agentic calls, search rounds and reserved tokens are bounded. The deadline is checked between synchronous storage and retrieval operations and cancels the client wait for inference. It cannot guarantee that Ollama stops processing immediately. One worker owns Qdrant Local and serializes retrieval with memory mutations. Concurrent calls can receive a retryable response when that lock is busy. Workspace storage and aggregate local compute have no per-user quotas.
-
-Public or untrusted multi-user release would require a stronger authentication and isolation model. The Python and npm advisory scans cover locked packages. Keep the separately installed Ollama daemon, Neo4j and Java on supported patches. [Neo4j security advisories](https://neo4j.com/security/advisories/) · [Ollama security advisories](https://github.com/ollama/ollama/security/advisories)
-
-### Verify Ollama cloud disablement
-
-For interactive startup, pass `OLLAMA_NO_CLOUD=1` to `ollama serve`. For a JSON-based setup, merge `"disable_ollama_cloud": true` into the daemon user's `~/.ollama/server.json` and restart Ollama. For a systemd service, add the environment variable to an approved service override with `sudo systemctl edit ollama.service`:
-
-```ini
-[Service]
-Environment="OLLAMA_NO_CLOUD=1"
-```
-
-Reload systemd and restart Ollama after approving the service change. Setting the variable in the ContextForge terminal does not change an existing daemon. Verify the startup log contains `Ollama cloud disabled: true` and, on versions exposing the status endpoint, verify `cloud.disabled` is `true` using `curl -fsS http://127.0.0.1:11434/api/status`. Both configuration methods were verified on disposable Ollama 0.40.6 instances. The system daemon used for the synthetic validation reported `false`. [Official Ollama cloud-disable and Linux service instructions](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
-
-## Acknowledgments and licenses
-
-The LLM Context Optimization Engine inspired this project. ContextForge implements its own scoped persistence, temporal eligibility, budget traces and evaluation. The explicitly labeled original benchmark fixtures use CC0-1.0. The owner still needs to select a repository-wide source license. [Reference project](https://github.com/samarth1412/LLM-Context-Optimization-Engine)
-
-Core dependencies retain their upstream terms. FastAPI and React are MIT, LangChain and LangGraph are MIT, Qdrant Client and sentence-transformers are Apache-2.0, and SQLite is public domain. Run `python -m scripts.licenses` from the sourced environment to inspect installed Python and locked npm metadata. The pinned MiniLM artifacts use Apache-2.0. The separately downloaded Llama 3.2 model has its own community license. Built with Llama. [CC0](https://creativecommons.org/publicdomain/zero/1.0/) · [MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) · [Llama 3.2 terms](https://ollama.com/library/llama3.2:3b/blobs/fcc5a6bec9da)
+Explicitly labeled original benchmark fixtures use CC0-1.0. A repository-wide source license is pending owner selection. Dependencies and models retain upstream terms. MiniLM uses Apache-2.0, the separately downloaded Llama 3.2 model uses Meta's Community License, and the optional Neo4j Community server uses GPLv3. Built with Llama. [CC0](https://creativecommons.org/publicdomain/zero/1.0/) · [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) · [Llama 3.2 terms](https://ollama.com/library/llama3.2:3b/blobs/fcc5a6bec9da) · [Neo4j terms](https://neo4j.com/licensing/)

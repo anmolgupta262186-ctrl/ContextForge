@@ -397,3 +397,19 @@ Evaluated `e8ac496161a0cdb44e23633b4cc60a1a41aed435` with clean tracked product 
 | Artifact verification | The existing summary tool aggregated against exact-answer grades. Independently checked the source revision, fixture hash, all 324 rows in their prescribed rotation, all scored usage records, exact-answer coverage, and recomputed per-arm correctness, token totals, nearest-rank latency and recall. |
 
 These measurements describe pre-seeded recall on one local model. The nine serial live pairs, shared caches and single-reviewer rubric limit accuracy and latency generalization. The observed overall token reduction fell short of the 60% target. [Versioned report with README and resume wording](benchmarks/results/v1.0.0-e8ac496/README.md)
+
+## 2026-11-30 · GitHub portfolio preparation
+
+Resumed from `f9b18e6`. Updated the README with the existing logo, Mermaid architecture, quick start, four dashboard screenshots, the paired v1.0 matrix and a separate section for the archived 10,000-record run. Moved detailed local operations into [the operations guide](docs/local-operations.md) and drafted [the v1.0.0 release notes](docs/release-v1.0.0.md). The screenshots used a disposable workspace with synthetic observatory memories, one real local Ollama reply and the archived synthetic held-out report. Reviewed all four images for visible credentials and personal data and checked the PNGs for text or EXIF metadata.
+
+| Validation | Observed result |
+| --- | --- |
+| `uv lock --check --offline` and `uv pip check` | Lock resolved 90 entries and all 89 installed distributions were compatible. |
+| `uv sync --locked --offline`, `npm --prefix frontend ci --offline` and `npm --prefix frontend run build` | Passed in a clean source copy using prewarmed caches and Python 3.12.16. Fresh network downloads were outside this pass. |
+| `./scripts/serve.sh` and `npm --prefix frontend run dev` | Served the dashboard and proxied health and authenticated memory reads on the documented loopback ports with disposable data. |
+| `HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m pytest -q --tb=short` | 120 passed and nine opt-in tests skipped in 2.42 s after retrying outside the sandbox. No benchmark was rerun. |
+| Markdown, links and `git diff --check` | Parsed README headings, tables and Mermaid block, checked 25 local links and anchors across the publication docs, and opened all 12 external documentation and reference links. |
+
+The tracked-file and history review covered all 310 blobs reachable at the starting checkpoint. Pattern checks and exact comparisons against the two local credentials found no matching secrets, private content in blobs, tracked database or model payloads, or tracked build or dependency directories. Git commit metadata contains the author's personal email and will become public if the existing history is pushed. Ignore rules cover the application data, keys, model cache, installed dependencies and build output, and keep `.env.example` trackable. The largest reachable blob was the 1,020,315-byte raw v1.0 matrix. The generated reports preserve benchmark evidence, so they were kept.
+
+Reviewed installed Python license metadata, the npm lock, model terms and the fixture license. No incompatibility was identified for publishing the project source with independently installed dependencies. File-level MPL terms still apply to relevant upstream packages. Neo4j Community and Llama 3.2 have separate terms for their respective distributions. Proposed Apache-2.0 for the project source, pending owner approval.
