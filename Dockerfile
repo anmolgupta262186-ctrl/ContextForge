@@ -5,7 +5,7 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-FROM python:3.12.16-slim-bookworm AS python-build
+FROM python:3.15.2-slim-bookworm AS python-build
 WORKDIR /app
 ENV UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never
 RUN python -m pip install --no-cache-dir --no-deps uv==0.13.10
@@ -14,7 +14,7 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY scripts/model.py scripts/model.py
 RUN .venv/bin/python -m scripts.model
 
-FROM python:3.12.16-slim-bookworm
+FROM python:3.15.2-slim-bookworm
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 \
     CONTEXTFORGE_DATA=/app/data \
