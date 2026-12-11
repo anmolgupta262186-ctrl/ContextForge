@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS dashboard
+FROM node:25-bookworm-slim AS dashboard
 WORKDIR /build
 COPY frontend/package*.json ./
 RUN npm ci --no-audit --no-fund
