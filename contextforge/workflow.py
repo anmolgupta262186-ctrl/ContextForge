@@ -30,6 +30,7 @@ from .memory import (
     normalized_content,
     now,
 )
+from .provider import ollama_url
 from .retrieval import retrieve
 from .temporal import eligible, fact_timing, query_period, stamp
 
@@ -148,7 +149,7 @@ class Workflow:
         self.knowledge_graph = knowledge_graph
         self.llm = ChatOllama(
             model=model,
-            base_url="http://127.0.0.1:11434",
+            base_url=ollama_url(),
             temperature=0,
             num_ctx=LIMIT,
             num_predict=OUTPUT,

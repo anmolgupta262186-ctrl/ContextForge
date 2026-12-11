@@ -1,6 +1,9 @@
 import json
+import logging
 import os
+import sqlite3
 from contextlib import asynccontextmanager, contextmanager
+from pathlib import Path
 from threading import Lock
 from time import monotonic
 from typing import Literal
@@ -8,22 +11,26 @@ from typing import Literal
 import httpx
 from fastapi import Depends, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from langsmith import tracing_context
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.staticfiles import StaticFiles
 
 from backend.auth import LOCAL_HOSTS, Sessions, scope
 from backend.auth import router as auth_router
-from backend.foundation import application
+from backend.events import event
+from backend.foundation import application, storage_schema
 from backend.limits import BodyLimit, PrivateResponses
 from contextforge import conversations
 from contextforge.agentic import AgentLimits
 from contextforge.budget import pack
-from contextforge.index import Index
+from contextforge.errors import InvalidInput, RecordUnavailable
+from contextforge.index import MODEL_REVISION, Index
 from contextforge.knowledge_graph import KnowledgeGraph
 from contextforge.knowledge_graph import status as graph_status
 from contextforge.memory import Fact, create, delete, edit, one, public_record
+from contextforge.provider import ollama_models
 from contextforge.retrieval import retrieve
 from contextforge.storage import Database
 from contextforge.workflow import Workflow
@@ -55,14 +62,17 @@ async def lifespan(app):
             )
     try:
         for workspace in app.state.sessions.workspaces:
-            index.sync_workspace(workspace)
+            if not index.sync_workspace(workspace):
+                event(logging.WARNING, "startup_index_replay_failed")
             if graph is not None:
                 graph.reconcile(workspace)
+        event(logging.INFO, "service_started", workspace_count=len(app.state.sessions.workspaces))
         yield
     finally:
         index.client.close()
         if graph is not None:
             graph.close()
+        event(logging.INFO, "service_stopped")
 
 
 app = application(lifespan)
@@ -93,19 +103,20 @@ async def invalid(request, exc):
     return JSONResponse({"detail": "Invalid request fields"}, status_code=422)
 
 
-@app.exception_handler(KeyError)
+@app.exception_handler(RecordUnavailable)
 async def missing(request, exc):
     return JSONResponse({"detail": "Record unavailable"}, status_code=404)
 
 
-@app.exception_handler(ValueError)
-async def oversized(request, exc):
+@app.exception_handler(InvalidInput)
+async def invalid_domain_input(request, exc):
     return JSONResponse(
         {"detail": "Invalid input or context capacity exceeded"}, status_code=422
     )
 
 
 class ModelChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     model: str = Field(min_length=1, max_length=140, pattern=r"^[a-zA-Z0-9_./:-]+$")
 
 
@@ -117,6 +128,27 @@ def configured_model(workspace):
     return row["model"] if row else app.state.model
 
 
+@app.get(ROOT + "/ready")
+def readiness():
+    # Probe dependencies directly without loading either model into memory.
+    try:
+        storage_schema(app.state.db)
+        storage = "ready"
+    except sqlite3.Error:
+        storage = "unavailable"
+
+    model_dir = Path(".local/models/minilm") / MODEL_REVISION
+    embedding = "ready" if (model_dir / "model.safetensors").is_file() else "missing"
+    try:
+        installed = {row["name"] for row in ollama_models(timeout=2)}
+        provider = "ready" if app.state.model in installed else "model_missing"
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        provider = "unavailable"
+    checks = {"storage": storage, "embedding": embedding, "provider": provider}
+    ready = all(status == "ready" for status in checks.values())
+    return JSONResponse(checks, status_code=200 if ready else 503)
+
+
 @app.get(ROOT + "/settings")
 def settings(w=Depends(scope)):
     return {"model": configured_model(w), "provider": "Ollama"}
@@ -125,9 +157,7 @@ def settings(w=Depends(scope)):
 @app.put(ROOT + "/settings")
 def save_settings(choice: ModelChoice, w=Depends(scope)):
     try:
-        response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=4, trust_env=False)
-        response.raise_for_status()
-        installed = {row["name"] for row in response.json()["models"]}
+        installed = {row["name"] for row in ollama_models()}
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         raise HTTPException(503, "Could not list local Ollama models") from None
     if choice.model not in installed:
@@ -289,7 +319,11 @@ def change(memory: str, patch: MemoryPatch, w=Depends(scope)):
             if not changes:
                 raise HTTPException(422, "Provide a field to update")
             values.update(changes)
-            result = edit(db, w, memory, Fact.model_validate(values))
+            try:
+                fact = Fact.model_validate(values)
+            except ValidationError:
+                raise HTTPException(422, "Invalid memory fields") from None
+            result = edit(db, w, memory, fact)
         app.state.index.sync_workspace(w, priority=result["id"])
         if app.state.knowledge_graph is not None:
             app.state.knowledge_graph.reconcile(w, priority=result["id"])
@@ -371,9 +405,10 @@ def chat(body: Chat, w=Depends(scope)):
                     "conversation": body.conversation_id,
                 }
             )
-    except (HTTPException, KeyError, ValueError):
+    except (HTTPException, RecordUnavailable, InvalidInput):
         raise
-    except Exception:
+    except Exception as exc:
+        event(logging.WARNING, "chat_failed", error_type=type(exc).__name__)
         raise HTTPException(
             503, "Chat unavailable. Check the local Ollama model and index."
         ) from None
@@ -388,6 +423,7 @@ def chat(body: Chat, w=Depends(scope)):
 
 
 class Benchmark(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     suite: str = Field(default="heldout", pattern="^(heldout|stress-10k)$")
 
 
@@ -398,37 +434,42 @@ def benchmark(body: Benchmark, w=Depends(scope)):
     from benchmarks.run import run
     from contextforge.memory import now, uid
 
-    if not app.state.jobs.acquire(blocking=False):
+    database, jobs = app.state.db, app.state.jobs
+    if not jobs.acquire(blocking=False):
         raise HTTPException(409, "A benchmark is already running")
     key = uid()
 
     def worker():
         try:
             with tracing_context(enabled=False):
-                result = run(body.suite, model=configured_model(w))
+                result = run(body.suite, model=model)
             status = "complete"
-        except Exception:
+        except Exception as exc:
+            event(logging.WARNING, "benchmark_failed", error_type=type(exc).__name__)
             result = {"detail": "Benchmark failed. Check model and local storage."}
             status = "failed"
         finally:
             try:
-                with app.state.db.connect() as db:
+                with database.connect() as db:
                     db.execute(
                         "UPDATE benchmark_runs SET status=?,result=? WHERE workspace=? AND id=?",
                         (status, json.dumps(result), w, key),
                     )
+            except sqlite3.Error as exc:
+                event(logging.ERROR, "benchmark_result_write_failed", error_type=type(exc).__name__)
             finally:
-                app.state.jobs.release()
+                jobs.release()
 
     try:
-        with app.state.db.connect() as db:
+        model = configured_model(w)
+        with database.connect() as db:
             db.execute(
                 "INSERT INTO benchmark_runs VALUES(?,?,?,?,NULL)",
                 (key, w, "running", now()),
             )
         Thread(target=worker, daemon=True).start()
     except Exception:
-        app.state.jobs.release()
+        jobs.release()
         raise
     return {"id": key, "status": "running"}
 
@@ -444,3 +485,19 @@ def results(w=Depends(scope)):
             dict(dict(r), result=json.loads(r["result"]) if r["result"] else None)
             for r in rows
         ]
+
+
+# Serve the production build on the API origin so browser sessions keep their
+# existing host, origin and CSRF checks.
+dashboard = Path(os.getenv("CONTEXTFORGE_DASHBOARD", "frontend/dist"))
+if (dashboard / "index.html").is_file():
+    app.mount("/assets", StaticFiles(directory=dashboard / "assets", check_dir=False), name="dashboard-assets")
+
+    @app.get("/", include_in_schema=False)
+    def home():
+        return FileResponse(dashboard / "index.html", headers={"Cache-Control": "no-cache"})
+
+    if (dashboard / "contextforge.svg").is_file():
+        @app.get("/contextforge.svg", include_in_schema=False)
+        def dashboard_icon():
+            return FileResponse(dashboard / "contextforge.svg", media_type="image/svg+xml")

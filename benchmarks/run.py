@@ -79,13 +79,9 @@ def run(suite, live=True, model=None):
         "answer_rubric": "Required whole values; reject explicit negation and uncertainty.",
     }
     if live and suite == "heldout":
-        import httpx
+        from contextforge.provider import ollama_models
 
-        tags = (
-            httpx.get("http://127.0.0.1:11434/api/tags", timeout=10)
-            .raise_for_status()
-            .json()["models"]
-        )
+        tags = ollama_models(timeout=10)
         report["model_digest"] = next(
             (m["digest"] for m in tags if m["name"] == model), None
         )
@@ -106,7 +102,7 @@ def run(suite, live=True, model=None):
             elapsed = []
             for query, gold, expected in questions:
                 before = time.monotonic()
-                candidates = retrieve(database, index, "evaluation", query)
+                retrieve(database, index, "evaluation", query)
                 duration = time.monotonic() - before
                 elapsed.append(duration)
                 target = ids[contents.index(gold)]

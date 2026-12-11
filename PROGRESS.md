@@ -424,3 +424,56 @@ Started from `34bbe38`. Added the official Apache License 2.0 text and documente
 | Frontend type check and production build | Both passed. Vite 8.4.0 wrote the build to temporary storage. |
 | Archived summary check | Both archived final-v1 summaries were reproduced byte-for-byte from their checked-in raw results and grades. No live or retrieval benchmark was rerun. |
 | Publication audit | Scanned reachable history with Gitleaks and checked for the original email, exact local credentials, database signatures and ignored paths. Verified 32 local documentation links, anchors and image paths. Reviewed all four synthetic screenshots and checked their PNG metadata. |
+
+## 2026-12-11 · Engineering improvements, Part 1
+
+- Added `./setup.sh` to check the platform and Node version, install locked project-local dependencies, build the dashboard, and verify the pinned MiniLM files. `./start.sh` serves the existing UI and API on one origin through a single Uvicorn process. The launcher reuses the local workspace token and gives Uvicorn a bounded graceful shutdown.
+- Added a multi-stage Docker build and Compose services for the app and CPU-only Ollama. The app runs as a non-root user. The loopback dashboard uses a named volume for SQLite, Qdrant and the generated workspace token. Ollama keeps its models in a separate volume and loads one model at a time. The server-managed Ollama origin is shared by inference, settings and the benchmark runner.
+- Reviewed bearer and cookie authentication, exact-origin CSRF checks, and workspace scoping for conversations, memory, retrieval, settings and benchmark results. Added bounded bearer input, stricter settings and benchmark payload validation, explicit domain error types, and structured operational logs with error classes in place of exception text. Health checks SQLite, and readiness also checks that MiniLM weights and the configured default Ollama model are present without loading them.
+- Added locked Ruff and Biome development tools with focused correctness rules. Kept the original TypeScript compiler and frontend design. Removed unused bindings and imports. The ignored notebook and C file are outside the tracked project. Preserved all archived benchmark inputs and results.
+
+| Validation | Observed result |
+| --- | --- |
+| `UV_OFFLINE=1 npm_config_offline=true ./setup.sh` | Passed with cached locked packages and upstream verification of the MiniLM files. |
+| `uv sync --locked --offline --extra graph`, `uv lock --check --offline`, `uv pip check` | Passed. The lock resolved 91 entries and 90 installed packages were compatible with the graph extra installed. |
+| `.venv/bin/python -m pytest -q` | 122 passed and 9 opt-in tests skipped in 2.30 s. Existing cases cover persistence, hybrid retrieval, temporal reasoning, compression, budgeting, authentication, isolation, API contracts and storage recovery. Two new API tests cover readiness and sanitized errors. The sandboxed run timed out, and the suite passed outside that restriction. |
+| `.venv/bin/ruff check`, `npm --prefix frontend run lint`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run build` | Passed. Vite 8.4.0 produced the production build. |
+| Native smoke test with `./start.sh` | Served the dashboard and bundled assets, passed health and readiness, and signed in using the generated token. The browser session, token and memory survived restart. Real MiniLM selected the persisted memory and local Ollama `llama3.2:3b` recalled the correct answer. Both processes stopped cleanly. |
+| Docker | Parsed the Compose YAML and verified Linux amd64 registry manifests for all three image tags. No Docker CLI or daemon socket was available, so container build, startup and volume persistence remain unverified. |
+| Shell syntax, Git whitespace and archived benchmark paths | `bash -n` and `git diff --check` passed. Git reported no changes under `benchmarks/results` or `benchmarks/datasets`. No benchmark was rerun. |
+
+### Dependency advisory findings
+
+The final npm advisory check reported zero findings. `pip-audit` 2.10.1 checked locked Python requirements, including development dependencies and the graph extra. The first pass could not match the PyTorch CPU wheel's local version suffix. A second pass queried the corresponding upstream PyTorch release and reported four findings, all against `orjson==3.13.0`.
+
+| Finding | Package-level impact |
+| --- | --- |
+| [PYSEC-2026-4403](https://osv.dev/vulnerability/PYSEC-2026-4403) | JSON object keys can be misassigned by the decoder's key cache. |
+| [PYSEC-2026-4404](https://osv.dev/vulnerability/PYSEC-2026-4404) | Compact serialization can write outside the allocated heap buffer. |
+| [PYSEC-2026-4405](https://osv.dev/vulnerability/PYSEC-2026-4405) | The decoder can read freed storage when given a released memory view. |
+| [PYSEC-2026-4406](https://osv.dev/vulnerability/CVE-2026-120506) | A second out-of-bounds write was reported in the compact serializer. |
+
+CERT/CC describes two distinct serializer flaws under CVE-2026-120505 and CVE-2026-120506. The audit matched four PyPI advisories in total. [CERT/CC vulnerability note](https://kb.cert.org/vuls/id/691395)
+
+The inverse lock tree identifies LangSmith 0.16.2 and LangGraph SDK 0.4.14 as required dependency paths to `orjson`. ContextForge's routes do not explicitly use `orjson` or FastAPI's `ORJSONResponse`, and chat and benchmark execution disable LangSmith tracing. Those observations limit the direct exposure identified in review. Dependency-level reachability remains unverified. PyPI still listed 3.13.0 as current, and a downgrade would leave other findings open. The lock retains the required package without advisory suppressions or a process-wide import shim. [PyPI release](https://pypi.org/project/orjson/3.13.0/) · [Trail of Bits disclosure and compatibility caveats](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/)
+
+### Continuation
+
+On a Docker-enabled Linux x86_64 host, follow the README Compose quick start, check `/api/v1/ready` after pulling the model, and verify that a disposable workspace persists across `docker compose down` and restart. Recheck the four advisory IDs and the CERT/CC note during Part 2. If a supported fix or dependency release is available, update only the affected lock entries and rerun the offline suite and native smoke test. GitHub Actions, final documentation, broader security scanning and release preparation remain in Part 2.
+
+## 2026-12-11 · Portfolio readiness, Part 2
+
+Prepared v1.1.0 as a minor release for backward-compatible setup, container and API additions. Reused the Part 1 implementation and the existing browser test draft. GitHub Actions runs locked Python and Node checks on pushes, pull requests and manual dispatch, with uv and npm caches keyed to the locks. Playwright exercises session reload, logout, and memory creation, recall, revision and deletion against the real app with deterministic embeddings. The security workflow runs Gitleaks and both dependency audits independently. Dependabot monitors uv, npm, Actions, Dockerfile and Compose dependencies. CodeQL covers Python and JavaScript/TypeScript where repository settings support it.
+
+The Part 1 Python audit findings were reproduced before upgrading. PyPI metadata showed that LangSmith 0.16.12 and LangGraph SDK 0.4.16 had adopted `meteorjson`. Updating those two packages removed `orjson` from both the lock and the installed environment. The final audit matched none of the four prior advisories and found zero known vulnerabilities. No advisory exclusions or runtime import shims were used. The fork's announced maintenance window ends May 31, 2027. [LangSmith release](https://pypi.org/project/langsmith/0.16.12/) · [LangGraph SDK release](https://pypi.org/project/langgraph-sdk/0.4.16/) · [Fork disclosure and maintenance window](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/)
+
+| Validation | Observed result |
+| --- | --- |
+| Clean source export and installation | Exported the candidate's tracked and nonignored files into a fresh directory with no installed dependencies or build artifacts. `./setup.sh --skip-model` passed with shared caches, new dependency downloads, and cached pinned MiniLM files. The final Python lock resolved 91 entries and 90 installed packages passed `uv pip check` with the graph extra. |
+| Python, frontend and browser | 122 Python tests passed and 9 opt-in tests skipped in 6.15 s. Ruff, Biome, TypeScript and Vite passed. Both Playwright tests passed in 5.7 s using local Chrome. An initial Chrome launch hit the Unix socket path limit in the nested export, and a shorter project-local temporary directory resolved it. |
+| Native startup | The clean build served the dashboard and favicon. Health and authenticated memory reads succeeded. Readiness returned the expected 503 with an unavailable Ollama provider and available MiniLM weights. The native process shut down on SIGTERM. The Part 1 live recall evidence was preserved. |
+| Security tools | Gitleaks 8.30.1 found no leaks in 21 reachable commits or in the clean candidate export. No exact matches for the existing local credentials appeared in the candidate files. Final pip-audit and npm audit both reported zero findings. Workflow files passed actionlint 1.7.10. |
+| Docker | Docker Compose 2.40.3 accepted the configuration. The rendered configuration exposes only the app port on loopback and mounts distinct app-data and Ollama-model volumes. The hosted smoke test checks non-root execution, auth, unavailable-model readiness, and persisted token, memory, retrieval and model-volume state after recreation. The local machine has no Docker Engine socket, so this runtime check and hosted GitHub workflow results are pending. |
+| Documentation and repository hygiene | Checked 36 relative links, anchors and image references across the README, changelog and docs. Shell syntax and `git diff --check` passed. No tracked private data, cache, model payload or Playwright report was added. Archived datasets, benchmark results and screenshots have no changes. |
+
+The [changelog](CHANGELOG.md) and [v1.1.0 release notes](docs/release-v1.1.0.md) are ready for publication after the first hosted checks. The CI badge uses the repository owner and name from the existing v1.0.0 release notes. No remote was configured locally. Before tagging, verify the intended GitHub repository and wait for CI, including the container smoke test. Keep the CodeQL configuration subject to GitHub code scanning availability. No benchmark was rerun, and no commit, push, tag or publication was performed.

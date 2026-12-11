@@ -81,14 +81,19 @@ class Sessions:
 
 
 def unauthorized():
-    return HTTPException(401, "Sign in with your local workspace token")
+    return HTTPException(
+        401, "Sign in with your local workspace token", headers={"WWW-Authenticate": "Bearer"}
+    )
 
 
 def scope(request: Request):
     sessions = request.app.state.sessions
     authorization = request.headers.getlist("authorization")
     if authorization:
-        if len(authorization) == 1 and authorization[0].startswith("Bearer "):
+        if (
+            len(authorization) == 1 and authorization[0].startswith("Bearer ")
+            and len(authorization[0]) <= 4103
+        ):
             return sessions.workspace(authorization[0][7:])
         raise unauthorized()
     workspace = sessions.lookup(request)

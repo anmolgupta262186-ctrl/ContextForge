@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from .errors import RecordUnavailable
 from .evidence import admissible_memory, has_control
 from .temporal import fact_timing, stamp, state
 
@@ -76,7 +77,7 @@ def one(db, workspace, memory):
         "SELECT * FROM memories WHERE workspace=? AND id=?", (workspace, memory)
     ).fetchone()
     if row is None:
-        raise KeyError("Memory unavailable")
+        raise RecordUnavailable("Memory unavailable")
     return dict(row)
 
 
@@ -131,7 +132,7 @@ def create(
             (workspace, source),
         ).fetchone()
         if message is None:
-            raise KeyError("Source unavailable")
+            raise RecordUnavailable("Source unavailable")
         if has_control(message["content"]):
             raise ValueError("Instruction-like source is ineligible for extraction")
         if not admissible:

@@ -1,6 +1,7 @@
 import json
 from time import perf_counter
 
+from .errors import InvalidInput
 from .compression import compress, evidence_size
 from .evidence import admissible_memory, allowed_history
 from .memory import normalized_content
@@ -104,7 +105,7 @@ def pack(query, history, candidates, cap, fixed_budget=False, *, compression=Fal
     base = estimate(render([]))
     budget = min(cap, cap if fixed_budget else adaptive, LIMIT - OUTPUT - base)
     if budget < 0:
-        raise ValueError("Question exceeds model context capacity")
+        raise InvalidInput("Question exceeds model context capacity")
     selected, trace, seen = [], [], set()
     compression_seconds = 0.0
     compressed_records = saved_tokens = 0

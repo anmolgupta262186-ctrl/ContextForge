@@ -6,6 +6,8 @@
 
 <p align="center">Persistent memory and token-bounded context for local LLM chat</p>
 
+[![CI](https://github.com/anmolgupta262186-ctrl/ContextForge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/anmolgupta262186-ctrl/ContextForge/actions/workflows/ci.yml) · [Changelog](CHANGELOG.md)
+
 Long chat histories mix important facts with unrelated or outdated details. Sending the entire transcript consumes input tokens, while a sliding window can drop the facts a later question needs. ContextForge stores typed memories across conversations, retrieves evidence that fits the question and its time frame, and shows how that evidence was ranked and packed into the model prompt.
 
 In the **v1.0 synthetic evaluation**, the default configuration used **58.2% fewer provider input tokens** than screened full history and answered **8/9** paired questions strictly correctly versus **7/9** for the baseline. It achieved **94% macro Recall@10** across 25 labeled retrieval cases. [Evaluation and raw data](benchmarks/results/v1.0.0-e8ac496/README.md)
@@ -46,41 +48,44 @@ flowchart LR
 
 ## Quick start
 
-Use Linux x86_64, Git, Python 3 with pip, Node 20.19+ within Node 20 or Node 22.12+, npm, and a local Ollama installation. The tested setup used Python 3.12.16, Node 24.22.3 and npm 11.19.1 on Ubuntu. The first install downloads locked packages and model files. [Ollama setup for Linux](https://docs.ollama.com/linux) · [Vite runtime requirements](https://vite.dev/guide/)
+### Native startup
 
-From the repository root, set up the project-local Python environment, pinned MiniLM model and dashboard.
-
-```bash
-source scripts/env.sh
-python3 -m pip install --no-cache-dir --no-deps --only-binary=:all: --target .local/bootstrap uv==0.13.10
-uv python install 3.12.16
-uv sync --locked
-python -m scripts.model
-npm --prefix frontend ci
-```
-
-If Ollama is stopped, start it in a dedicated terminal. For an existing daemon, verify its cloud setting before using private inputs. [Ollama cloud settings](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
+Use Linux x86_64, Node 20.19+ (20.x) or 22.12+, npm, and either uv or Python 3 with pip. Setup installs the locked Python and npm dependencies, builds the dashboard, and verifies the pinned MiniLM model. The first run needs network access. The reference machine is CPU-only with 14 GiB RAM. Allow several gigabytes of disk space for dependencies and models. [Ollama installation](https://docs.ollama.com/linux) · [Vite runtime requirements](https://vite.dev/guide/)
 
 ```bash
-OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 ollama serve
+./setup.sh
 ```
 
-In another terminal, download the chat model and start the API.
+Keep a local Ollama daemon running in a separate terminal. Start it with `OLLAMA_NO_CLOUD=1 ollama serve` if needed. Then pull the default model and launch ContextForge. [Ollama cloud settings](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
 
 ```bash
-OLLAMA_HOST=127.0.0.1:11434 ollama pull llama3.2:3b
-./scripts/serve.sh
+ollama pull llama3.2:3b
+./start.sh
 ```
 
-Start the dashboard in a separate terminal.
+Open [the dashboard](http://127.0.0.1:8000) and sign in using `.local/workspace-token`. Ctrl+C stops the dashboard and API together. Native memory is stored in `data/`. Use `./setup.sh --skip-model` for setup and offline tests when you only need the dependencies and dashboard build.
+
+### Docker Compose
+
+Use Docker Engine 28+ with Compose v2 on Linux x86_64. The dashboard is published on loopback. The bundled CPU-only Ollama service is reached over the Compose network. [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/) · [Ollama Docker documentation](https://docs.ollama.com/docker)
 
 ```bash
-npm --prefix frontend run dev
+docker compose up --build --wait
+docker compose exec ollama ollama pull llama3.2:3b
+docker compose exec app cat /app/data/workspace-token
 ```
 
-Open the Vite loopback URL, usually `http://127.0.0.1:5173`, and sign in using the token in `.local/workspace-token`. Add “The observatory field notebook has a green cover” in **Memory Explorer**, then ask “What color is the observatory field notebook cover?” in a new chat. Expand **View context** to see the evidence and usage, or use **Developer Tools → Context Inspector** to inspect retrieval without generating a reply.
+Open [the dashboard](http://127.0.0.1:8000) and use the printed token. `docker compose down` stops the services and preserves the named memory and model volumes. Keep the memory volume to retain SQLite, Qdrant, and the workspace token.
 
-One API worker owns each data directory. The default is `data/`. Startup and the development proxy bind to loopback. The production frontend build in `frontend/dist/` requires a same-origin API proxy. [Environment settings](.env.example) · [Proxy and session setup](docs/local-operations.md#sessions-and-conversation-history)
+To use an existing Ollama daemon that is reachable from the Docker bridge, start just the app.
+
+```bash
+CONTEXTFORGE_OLLAMA_URL=http://host.docker.internal:11434 docker compose up --build -d app
+```
+
+For either installation mode, `/api/v1/health` checks API and SQLite availability, while `/api/v1/ready` checks for the MiniLM weights and the default Ollama model as well. Both return HTTP 503 when a checked dependency is unavailable. Use **Memory Explorer** to add “The observatory field notebook has a green cover”, then ask “What color is the observatory field notebook cover?” in a new chat. Expand **View context** to see the selected evidence and token usage.
+
+For frontend development, run `./scripts/serve.sh` and `npm --prefix frontend run dev` in separate terminals. [Environment settings](.env.example) · [Session and proxy setup](docs/local-operations.md#sessions-and-conversation-history)
 
 ## Screenshots
 
@@ -133,9 +138,11 @@ HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=2 python -m pytest -q
 npm --prefix frontend run build
 ```
 
-The default tests run offline. The dashboard also exposes separate `heldout` and `stress-10k` suites. [v1.0 matrix reproduction](benchmarks/results/v1.0.0-e8ac496/README.md#reproduce) · [Validation log](PROGRESS.md)
+The v1.1.0 candidate passed 122 Python tests, with 9 opt-in tests skipped, and two Playwright tests covering session persistence, logout and the memory lifecycle. Ruff, Biome, TypeScript and the production build passed. Hosted CI adds a CPU-only container smoke test that checks loopback binding, authentication, and memory persistence across container recreation. Docker runtime verification awaits the first hosted run or a Docker-enabled host. The dashboard also exposes separate `heldout` and `stress-10k` suites. [v1.0 matrix reproduction](benchmarks/results/v1.0.0-e8ac496/README.md#reproduce) · [Validation log](PROGRESS.md)
 
 ## Security and privacy
+
+The v1.1.0 lock removes `orjson` through compatible LangSmith and LangGraph SDK updates. Both now use the upstream-maintained `meteorjson` fork, whose announced maintenance window ends May 31, 2027. See the release notes for audit scope and remaining limitations. [v1.1.0 release notes](docs/release-v1.1.0.md) · [Fork maintenance window](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/#what-happens-after-the-maintenance-window-closes)
 
 - The demo assumes a trusted local machine and browser profile. The server derives workspace scope from the credential, and browser sessions use an HTTP-only cookie. Treat the bearer token as full workspace access. The local login lacks per-client rate limiting.
 - SQLite stores conversations and memories locally. Deleting a memory removes the record and revisions and queues any pending projection cleanup. Source messages, generated replies, open tabs, local journals and backups can retain copies. Application deletion provides no physical-erasure guarantee.

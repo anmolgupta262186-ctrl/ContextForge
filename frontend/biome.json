@@ -1,0 +1,22 @@
+{
+	"files": {
+		"includes": ["*.ts", "*.tsx", "e2e/*.ts"]
+	},
+	"linter": {
+		"rules": {
+			"preset": "none",
+			"correctness": {
+				"noUnreachable": "error",
+				"noUnusedImports": "error",
+				"noUnusedVariables": "error"
+			},
+			"security": {
+				"noDangerouslySetInnerHtml": "error"
+			},
+			"suspicious": {
+				"noDoubleEquals": "error",
+				"noDuplicateObjectKeys": "error"
+			}
+		}
+	}
+}

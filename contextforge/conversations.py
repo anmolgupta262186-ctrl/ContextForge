@@ -1,3 +1,4 @@
+from .errors import RecordUnavailable
 from .memory import now, uid
 
 
@@ -28,7 +29,7 @@ def summary(row):
 def one(db, workspace, conversation):
     row = db.execute(SUMMARY + " AND id=?", (workspace, conversation)).fetchone()
     if row is None:
-        raise KeyError("Conversation unavailable")
+        raise RecordUnavailable("Conversation unavailable")
     return summary(row)
 
 
@@ -53,7 +54,7 @@ def append(db, workspace, conversation, role, content):
         (stamp, title_for(content) if role == "user" else None, workspace, conversation),
     )
     if not changed.rowcount:
-        raise KeyError("Conversation unavailable")
+        raise RecordUnavailable("Conversation unavailable")
     db.execute(
         "INSERT INTO messages VALUES(?,?,?,?,?,?)",
         (key, workspace, conversation, role, content, stamp),
@@ -72,4 +73,4 @@ def delete(db, workspace, conversation):
     if not db.execute(
         "DELETE FROM conversations WHERE workspace=? AND id=?", (workspace, conversation)
     ).rowcount:
-        raise KeyError("Conversation unavailable")
+        raise RecordUnavailable("Conversation unavailable")

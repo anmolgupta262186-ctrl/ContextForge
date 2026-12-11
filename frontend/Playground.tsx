@@ -36,6 +36,7 @@ function AssistantMessage({ message, reply }: { message: Message; reply?: ChatRe
     <span className="avatar"><Logo size={17} /></span>
     <div className="message-body">
       <strong className="message-author">ContextForge</strong>
+      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Markdown disables raw HTML and remote images and allowlists link schemes. */}
       <div className="markdown" dangerouslySetInnerHTML={{ __html: html }} />
       {!!reply?.warnings.length && <p className="warning-text">{reply.warnings.join(" ")}</p>}
       <div className="response-actions">

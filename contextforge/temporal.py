@@ -5,6 +5,8 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from .errors import InvalidInput
+
 MONTHS = {name.casefold(): index for index, name in enumerate(calendar.month_name) if name}
 MONTH = "|".join(MONTHS)
 DATE = rf"(?:\d{{4}}-\d{{2}}-\d{{2}}|(?:{MONTH})\s+\d{{4}}|\d{{4}})"
@@ -55,7 +57,7 @@ def stamp(value):
     try:
         return value.astimezone(UTC).isoformat(timespec="microseconds")
     except OverflowError:
-        raise ValueError("Date is outside the supported UTC range") from None
+        raise InvalidInput("Date is outside the supported UTC range") from None
 
 
 def date_span(value):
