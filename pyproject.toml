@@ -10,7 +10,7 @@ dependencies = [
  "torch>=2.8", "httpx==0.28.1",
 ]
 [project.optional-dependencies]
-graph = ["neo4j==6.4.0"]
+graph = ["neo4j==6.4.1"]
 [dependency-groups]
 dev = [
     "pytest>=8,<10",
