@@ -2,10 +2,26 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+export DOCKER_BUILDKIT=1
 export CONTEXTFORGE_PORT=18080
 export CONTEXTFORGE_MODEL=llama3.2:3b
 export CONTEXTFORGE_OLLAMA_URL=http://ollama:11434
-compose=(docker compose --project-name "contextforge-smoke-$$")
+secret_override=""
+compose=(docker compose --project-name "contextforge-smoke-$$" --project-directory . -f compose.yaml)
+if [[ -n "${HF_TOKEN:-}" ]]; then
+    secret_override=$(mktemp)
+    cat <<'EOF' > "$secret_override"
+services:
+  app:
+    build:
+      secrets:
+        - hf_token
+secrets:
+  hf_token:
+    environment: HF_TOKEN
+EOF
+    compose+=(-f "$secret_override")
+fi
 api="http://127.0.0.1:${CONTEXTFORGE_PORT}/api/v1"
 cleanup() {
     local status=$?
@@ -14,6 +30,9 @@ cleanup() {
         "${compose[@]}" logs --tail=60 || true
     fi
     "${compose[@]}" down --volumes || true
+    if [[ -n "${secret_override:-}" ]]; then
+        rm -f "$secret_override"
+    fi
 }
 trap cleanup EXIT
 

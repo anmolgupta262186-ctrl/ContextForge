@@ -48,3 +48,5 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/container-smoke.sh
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}

@@ -1,6 +1,7 @@
 services:
   app:
-    build: .
+    build:
+      context: .
     platform: linux/amd64
     init: true
     ports:

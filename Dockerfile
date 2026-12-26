@@ -12,7 +12,8 @@ RUN python -m pip install --no-cache-dir --no-deps uv==0.13.10
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY scripts/model.py scripts/model.py
-RUN .venv/bin/python -m scripts.model
+RUN --mount=type=secret,id=hf_token \
+    HF_TOKEN_FILE=/run/secrets/hf_token .venv/bin/python -m scripts.model
 
 FROM python:3.12.16-slim-bookworm
 WORKDIR /app
